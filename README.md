@@ -28,7 +28,8 @@ Desde PowerShell, en un clon limpio:
            if ($LASTEXITCODE -ne 0 -or $claveLocal -notmatch '^base64:[A-Za-z0-9+/]{43}=$') { throw 'Falló la generación de APP_KEY' }
            $contenidoLocal -replace '(?m)^APP_KEY=[ \t]*\r?$', "APP_KEY=$claveLocal" | Set-Content -NoNewline -Encoding utf8NoBOM .env
        } finally {
-           [Environment]::SetEnvironmentVariable('APP_KEY', $claveAnterior, 'Process')
+           if ($null -eq $claveAnterior) { Remove-Item Env:APP_KEY -ErrorAction SilentlyContinue }
+           else { $env:APP_KEY = $claveAnterior }
        }
    }
    ```
