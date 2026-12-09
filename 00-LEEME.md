@@ -28,7 +28,7 @@ Los archivos de `referencias-historicas/` explican el origen del proyecto, pero 
 - Planificación funcional completada.
 - DER conceptual y diccionario preliminar completados.
 - Matriz de permisos, estados, flujos y criterios completados.
-- No existe implementación de la aplicación.
+- El estado anterior corresponde al traspaso original; el repositorio actual sí contiene implementación y pruebas. Consulta `README.md` para el arranque y el código para el estado real.
 - Microsoft Entra ID está fuera de la primera versión.
 - La primera versión utiliza cuentas locales.
 

@@ -194,9 +194,6 @@ services:
       QUEUE_CONNECTION: sync
       MAIL_MAILER: array
     command: ["php", "artisan", "test"]
-    volumes:
-      - ./:/var/www/html
-      - /var/www/html/vendor
 
 networks:
   frontend:

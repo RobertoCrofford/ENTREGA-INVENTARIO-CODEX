@@ -1,6 +1,6 @@
 # Inventario Institucional
 
-Aplicación Laravel 13 para inventario institucional. Esta fase contiene únicamente la fundación técnica; los módulos de negocio se implementan en las fases posteriores descritas en `prompts/`.
+Aplicación Laravel 13 para inventario institucional. El repositorio contiene implementación de activos, productos, movimientos, inventario físico y otros módulos; los documentos y prompts históricos describen la planificación original.
 
 ## Requisitos locales
 
@@ -11,16 +11,24 @@ No se requiere PHP, Composer ni Node instalados en Windows: se ejecutan dentro d
 
 ## Inicio local
 
+Desde PowerShell, en un clon limpio:
+
 1. Copiar `.env.example` a `.env` si no existe y reemplazar las contraseñas de desarrollo si corresponde.
-2. Generar una clave si el archivo fue creado manualmente:
+2. Construir la imagen y generar una clave local. La clave temporal solo permite interpolar Compose; la clave generada se guarda en `.env`. No ejecutar el reemplazo sobre un `.env` que ya tenga una clave en uso.
 
    ```powershell
-   docker compose run --rm app php artisan key:generate
+   Copy-Item .env.example .env
+   $env:APP_KEY = 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+   docker compose build app
+   $claveLocal = docker compose run --rm --no-deps app php artisan key:generate --show
+   Remove-Item Env:APP_KEY
+   (Get-Content -Raw .env) -replace '(?m)^APP_KEY=.*$', "APP_KEY=$claveLocal" | Set-Content -NoNewline .env
    ```
 
-3. Construir e iniciar:
+3. Validar la configuración, construir e iniciar:
 
    ```powershell
+   docker compose config --quiet
    docker compose up --build -d
    ```
 
@@ -53,12 +61,14 @@ docker compose --profile tools run --rm test
 # Formato
 docker compose run --rm app ./vendor/bin/pint --test
 
-# Reconstruir recursos frontend
-docker compose --profile tools run --rm frontend
+# Reconstruir imagen y recursos frontend
+docker compose build app proxy
 
 # Detener servicios sin borrar datos
 docker compose down
 ```
+
+La prueba usa el código y los recursos Vite de la imagen, no un montaje del checkout. Reconstruye la imagen antes de repetirla después de cambiar código: `docker compose build app`. No es necesario generar `public/build` en el host. Pint se ejecuta por separado y su resultado no sustituye el de PHPUnit.
 
 Para reiniciar desde cero en desarrollo se deben detener los servicios y eliminar explícitamente los volúmenes del proyecto. No ejecutar esa operación sobre datos que se deban conservar.
 
