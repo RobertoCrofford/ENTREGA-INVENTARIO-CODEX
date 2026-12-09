@@ -13,26 +13,34 @@ No se requiere PHP, Composer ni Node instalados en Windows: se ejecutan dentro d
 
 Desde PowerShell, en un clon limpio:
 
-1. Copiar `.env.example` a `.env` si no existe y reemplazar las contraseñas de desarrollo si corresponde.
-2. Construir la imagen y generar una clave local. La clave temporal solo permite interpolar Compose; la clave generada se guarda en `.env`. No ejecutar el reemplazo sobre un `.env` que ya tenga una clave en uso.
+1. Preparar `.env` y generar una clave solo si está vacía. La clave temporal solo permite interpolar Compose. El bloque conserva una clave existente y restaura la variable de entorno previa incluso si falla la construcción o la generación.
 
    ```powershell
-   Copy-Item .env.example .env
-   $env:APP_KEY = 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
-   docker compose build app
-   $claveLocal = docker compose run --rm --no-deps app php artisan key:generate --show
-   Remove-Item Env:APP_KEY
-   (Get-Content -Raw .env) -replace '(?m)^APP_KEY=.*$', "APP_KEY=$claveLocal" | Set-Content -NoNewline .env
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   $contenidoLocal = Get-Content -Raw .env
+   if ($contenidoLocal -match '(?m)^APP_KEY=[ \t]*\r?$') {
+       $claveAnterior = [Environment]::GetEnvironmentVariable('APP_KEY', 'Process')
+       try {
+           $env:APP_KEY = 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='
+           docker compose build app
+           if ($LASTEXITCODE -ne 0) { throw 'Falló la construcción de app' }
+           $claveLocal = docker compose run --rm --no-deps app php artisan key:generate --show
+           if ($LASTEXITCODE -ne 0 -or $claveLocal -notmatch '^base64:[A-Za-z0-9+/]{43}=$') { throw 'Falló la generación de APP_KEY' }
+           $contenidoLocal -replace '(?m)^APP_KEY=[ \t]*\r?$', "APP_KEY=$claveLocal" | Set-Content -NoNewline -Encoding utf8NoBOM .env
+       } finally {
+           [Environment]::SetEnvironmentVariable('APP_KEY', $claveAnterior, 'Process')
+       }
+   }
    ```
 
-3. Validar la configuración, construir e iniciar:
+2. Reemplazar las contraseñas de desarrollo si corresponde. Validar la configuración, construir e iniciar:
 
    ```powershell
    docker compose config --quiet
    docker compose up --build -d
    ```
 
-4. Comprobar el estado y la aplicación:
+3. Comprobar el estado y la aplicación:
 
    ```powershell
    docker compose ps
@@ -56,7 +64,7 @@ Antes de publicar el servidor, define en su archivo `.env` un `ADMIN_RECOVERY_CO
 docker compose logs -f proxy app queue scheduler
 
 # Pruebas aisladas (SQLite en memoria; nunca usa la base local)
-docker compose --profile tools run --rm test
+docker compose --profile tools run --build --rm --no-deps test
 
 # Formato
 docker compose run --rm app ./vendor/bin/pint --test
@@ -68,7 +76,7 @@ docker compose build app proxy
 docker compose down
 ```
 
-La prueba usa el código y los recursos Vite de la imagen, no un montaje del checkout. Reconstruye la imagen antes de repetirla después de cambiar código: `docker compose build app`. No es necesario generar `public/build` en el host. Pint se ejecuta por separado y su resultado no sustituye el de PHPUnit.
+La prueba reconstruye la imagen `test` con el código y los recursos Vite actuales y usa un `.env.example` efímero dentro del contenedor desechable. No es necesario generar `public/build` en el host. Pint se ejecuta por separado y su resultado no sustituye el de PHPUnit.
 
 Para reiniciar desde cero en desarrollo se deben detener los servicios y eliminar explícitamente los volúmenes del proyecto. No ejecutar esa operación sobre datos que se deban conservar.
 
@@ -89,7 +97,7 @@ Los valores de `.env.example` son exclusivos para desarrollo. Producción requie
 ## Publicación segura en servidor
 
 1. Copia `.env.production.example` como `.env` en el servidor. Nunca copies el `.env` local ni subas ese archivo a Git.
-2. Genera `APP_KEY` con `docker compose run --rm app php artisan key:generate`, reemplaza todas las claves `CAMBIAR...` por secretos únicos y guarda `ADMIN_RECOVERY_CODE` fuera del servidor.
+2. Genera `APP_KEY` en un entorno seguro con `php artisan key:generate --show`, o con la secuencia local anterior, y configúrala en el servidor. Reemplaza todas las claves `CAMBIAR...` por secretos únicos y guarda `ADMIN_RECOVERY_CODE` fuera del servidor.
 3. Publica el sitio detrás de un proxy HTTPS (por ejemplo, Nginx, Caddy o el servicio del proveedor). El proxy debe redirigir HTTP a HTTPS y entregar el tráfico a este proyecto por la red privada; no expongas el puerto `8080` directamente a Internet.
 4. Configura el SMTP institucional y realiza una prueba de recuperación de contraseña antes de abrir el sistema a usuarios.
 5. En cada actualización, ejecuta `docker compose up --build -d`, luego `docker compose exec app php artisan optimize:clear` y revisa `https://tu-dominio/up`. El contenedor reconoce los cambios de código sin conservar rutas o vistas antiguas.

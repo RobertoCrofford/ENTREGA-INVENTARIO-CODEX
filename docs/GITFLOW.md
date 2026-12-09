@@ -46,10 +46,10 @@ Los comandos Git normales anteriores funcionan aunque la extensión no esté ins
 
 ```powershell
 docker compose config --quiet
-npm ci
-npm run build
-docker compose run --rm test
+docker compose --profile tools run --build --rm --no-deps test
 ```
+
+Para preparar `.env` y generar la clave local antes de estos comandos, sigue la sección «Inicio local» del README. El build de la imagen compila los recursos Vite.
 
 Antes de una entrega: revisar migraciones, generar y verificar un respaldo, comprobar servicios y probar el flujo móvil con HTTPS en un teléfono real. Estas instrucciones no certifican que dichas pruebas ya se hayan ejecutado.
 
