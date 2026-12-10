@@ -1,5 +1,50 @@
 import 'bootstrap';
 
+const mobileNavToggle = document.querySelector('[data-mobile-nav-toggle]');
+const mobileNav = document.querySelector('#primary-navigation');
+const mobileNavBackdrop = document.querySelector('[data-mobile-nav-backdrop]');
+if (mobileNavToggle && mobileNav && mobileNavBackdrop) {
+    const closeMobileNav = (restoreFocus = true) => {
+        mobileNav.classList.remove('mobile-nav-open');
+        mobileNavBackdrop.hidden = true;
+        mobileNavToggle.setAttribute('aria-expanded', 'false');
+        mobileNavToggle.setAttribute('aria-label', 'Abrir menú de navegación');
+        document.body.style.overflow = '';
+        if (restoreFocus) mobileNavToggle.focus();
+    };
+    const openMobileNav = () => {
+        mobileNav.classList.add('mobile-nav-open');
+        mobileNavBackdrop.hidden = false;
+        mobileNavToggle.setAttribute('aria-expanded', 'true');
+        mobileNavToggle.setAttribute('aria-label', 'Cerrar menú de navegación');
+        document.body.style.overflow = 'hidden';
+        mobileNav.querySelector('a[href]')?.focus();
+    };
+    mobileNavToggle.addEventListener('click', () => {
+        mobileNav.classList.contains('mobile-nav-open') ? closeMobileNav() : openMobileNav();
+    });
+    mobileNavBackdrop.addEventListener('click', () => closeMobileNav());
+    mobileNav.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeMobileNav();
+            return;
+        }
+        if (event.key !== 'Tab' || !mobileNav.classList.contains('mobile-nav-open')) return;
+        const focusable = [...mobileNav.querySelectorAll('a[href], button:not([disabled])')];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first?.focus();
+        }
+    });
+    mobileNav.querySelectorAll('a[href]').forEach((link) => link.addEventListener('click', () => closeMobileNav(false)));
+}
+
 document.querySelectorAll('[data-theme-user]').forEach((menu) => {
     const userId = menu.dataset.themeUser;
     const key = `inventario-tema-${userId}`;

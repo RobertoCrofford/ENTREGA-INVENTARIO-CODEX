@@ -16,6 +16,7 @@ use App\Http\Controllers\PhysicalInventoryController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\SystemStatusController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PanolController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\ScanController;
 use App\Http\Controllers\UserController;
@@ -58,6 +59,16 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::middleware('password.changed')->group(function () {
+        Route::get('/panoles', [PanolController::class, 'choose'])->middleware('can:panol.tiene-acceso')->name('panoles.index');
+        Route::prefix('panoles/{panol:slug}')->name('panoles.')->group(function (): void {
+            Route::get('/', [PanolController::class, 'catalog'])->name('catalog');
+            Route::get('/imports', [PanolController::class, 'imports'])->name('imports.index');
+            Route::post('/imports/preview', [PanolController::class, 'preview'])->name('imports.preview');
+            Route::get('/imports/{uuid}', [PanolController::class, 'showImport'])->name('imports.show');
+            Route::post('/imports/{uuid}/rows/{row}/resolve', [PanolController::class, 'resolve'])->name('imports.resolve');
+            Route::post('/imports/{uuid}/confirm', [PanolController::class, 'confirm'])->name('imports.confirm');
+            Route::get('/imports/{uuid}/original', [PanolController::class, 'download'])->name('imports.original');
+        });
         Route::get('/mobile', [ScanController::class, 'mobile'])->name('mobile.index');
         Route::get('/mobile/lookup', [ScanController::class, 'mobileLookup'])->name('mobile.lookup');
         Route::get('/mobile/rooms', [PhysicalInventoryController::class, 'mobileIndex'])->name('mobile.rooms');

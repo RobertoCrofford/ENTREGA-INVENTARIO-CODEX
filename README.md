@@ -96,6 +96,17 @@ Para reiniciar desde cero en desarrollo se deben detener los servicios y elimina
 
 Los valores de `.env.example` son exclusivos para desarrollo. Producción requiere secretos propios, HTTPS configurado en el proxy, correo institucional y un destino externo cifrado y verificado para respaldos.
 
+## Acceso inicial a un pañol
+
+Los pañoles y sus membresías son espacios explícitos; el rol superadministrador no omite sus permisos. Después de iniciar los servicios y tener un usuario creado, el administrador de infraestructura puede crear el pañol y asignar capacidades desde el contenedor de aplicación:
+
+```powershell
+docker compose exec app php artisan panol:create informatica "Pañol de Informática"
+docker compose exec app php artisan panol:membership informatica tecnico-sintetico encargado
+```
+
+El último argumento de `panol:membership` puede ser `consulta`, `catalogo`, `importacion`, `confirmacion` o `encargado`. Los comandos no crean usuarios ni amplían el acceso institucional fuera del pañol asignado. El menú Pañol aparece para usuarios activos con capacidad de consulta.
+
 ## Publicación segura en servidor
 
 1. Copia `.env.production.example` como `.env` en el servidor. Nunca copies el `.env` local ni subas ese archivo a Git.

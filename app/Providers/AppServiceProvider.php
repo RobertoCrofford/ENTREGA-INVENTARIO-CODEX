@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Panol;
+use App\Models\PanolMembership;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,7 +33,21 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrapFive();
 
-        Gate::before(fn (User $user, string $ability) => $ability !== 'solicitar-baja-activo' && $user->tieneRol(Role::SUPERADMIN) ? true : null);
+        Gate::before(fn (User $user, string $ability) => ! str_starts_with($ability, 'panol.') && $ability !== 'solicitar-baja-activo' && $user->tieneRol(Role::SUPERADMIN) ? true : null);
+
+        Gate::define('panol.tiene-acceso', fn (User $user) => $user->activo && PanolMembership::query()
+            ->where('user_id', $user->id)->where('puede_consultar', true)
+            ->whereHas('panol', fn ($query) => $query->where('activo', true))->exists());
+        Gate::define('panol.consultar', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_consultar', true)->exists());
+        Gate::define('panol.gestionar_catalogo', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_gestionar_catalogo', true)->exists());
+        Gate::define('panol.importar', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_importar', true)->exists());
+        Gate::define('panol.confirmar', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_confirmar_importacion', true)->exists());
+        Gate::define('panol.descargar', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_descargar', true)->exists());
 
         Gate::define('consultar-inventario', fn (User $user) => $user->activo && $user->tieneRol(Role::APOYO_TECNICO, Role::TECNICO, Role::DIRECTOR_TECNICO, Role::SUPERADMIN));
         Gate::define('escanear-inventario', fn (User $user) => $user->activo);
