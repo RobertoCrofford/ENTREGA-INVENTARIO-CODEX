@@ -190,8 +190,12 @@ class PanolCirculationTest extends TestCase
 
     public function test_checkout_page_uses_shared_shell_for_authorized_operator(): void
     {
+        $this->unit('00004567', 'SERIAL-CIRCULATION-PAGE');
+
         $this->actingAs($this->operator)->get(route('panoles.circulation.index', $this->panol))
-            ->assertOk()->assertSee('Mostrador')->assertSee('Identifica al alumno')->assertSee('data-server-now', false);
+            ->assertOk()->assertSee('Mostrador')->assertSee('IDENTIFICAR')->assertSee('data-server-now', false)
+            ->assertSee('inputmode="text"', false)->assertSee('data-code="00004567"', false)
+            ->assertSee('data-local-submit', false);
     }
 
     private function student(string $rut): PanolStudent

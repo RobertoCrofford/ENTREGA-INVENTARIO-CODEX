@@ -170,6 +170,7 @@ document.querySelectorAll('[data-notification-read-url]').forEach((button) => {
 
 document.querySelectorAll('form').forEach((form) => {
     form.addEventListener('submit', (event) => {
+        if (event.defaultPrevented || form.hasAttribute('data-local-submit')) return;
         if (form.dataset.confirmMessage && !window.confirm(form.dataset.confirmMessage)) {
             event.preventDefault();
             return;
