@@ -24,6 +24,7 @@
     ];
     $isReady = $import->estado === 'ready';
     $sheetNames = $import->rows->pluck('hoja')->unique()->join(', ');
+    $panolContextName = preg_replace('/^Pañol de\s+/u', '', $panol->nombre) ?: $panol->nombre;
     $grouped = $import->rows->filter(fn ($row) => $row->clave_grupo !== null)->groupBy('clave_grupo');
     $displayRows = collect();
 
@@ -58,6 +59,10 @@
         $item->reasons = $reasons;
         $item->issues = array_values(array_unique(array_merge($errors, $reasons)));
         $item->isQuantity = $row->clave_grupo !== null;
+        $sourceLines = $item->members->pluck('fila')->values();
+        $sourceRows = $sourceLines->count() > 1
+            ? $sourceLines->slice(0, -1)->join(', ').' y '.$sourceLines->last()
+            : (string) $sourceLines->first();
         $shortLabels = [
             'missing_location' => 'Falta la ubicación física; complétala en el archivo.',
             'missing_material' => 'Modelo ausente: completa el modelo en el archivo.',
@@ -68,7 +73,7 @@
             'numeric_identifier' => 'Confirma que el identificador conserva su valor original.',
         ];
         $item->summary = $item->isQuantity
-            ? $item->quantity.' '.($item->quantity === 1 ? 'unidad' : 'unidades').' sin código ni serial · fila'.($item->quantity === 1 ? ' ' : 's ').$item->members->pluck('fila')->join(', ').'.'
+            ? $item->quantity.' '.($item->quantity === 1 ? 'unidad' : 'unidades').' sin código ni serial · fila'.($item->quantity === 1 ? ' ' : 's ').$sourceRows.'.'
             : ($kind === 'Aceptada'
                 ? ((string) ($data['Codigo Instituto'] ?? '') !== '' ? '1 unidad identificada · código '.$data['Codigo Instituto'].'.' : ((string) ($data['Serial'] ?? '') !== '' ? '1 unidad identificada · serie '.$data['Serial'].'.' : '1 unidad revisada.'))
                 : collect($item->issues)->map(fn ($issue) => $shortLabels[$issue] ?? ($labels[$issue] ?? 'Revisión requerida.'))->unique()->join(' '));
@@ -86,6 +91,28 @@
     $pendingRowsCount = $matchCount + $reviewCount;
     $pendingFilterLabel = $reviewCount > 0 ? 'Pendientes de revisión' : 'Coincidencias';
     $pendingFilterValue = $reviewCount > 0 ? 'Pendientes' : 'Coincidencias';
+    $pendingActions = [
+        'missing_location' => 'completa la ubicación física',
+        'missing_material' => 'corrige el modelo ausente',
+        'formula_identifier' => 'revisa el identificador obtenido de una fórmula',
+        'formula_data' => 'revisa el campo que contiene una fórmula',
+        'precision_doubt' => 'confirma el identificador numérico',
+        'numeric_identifier' => 'confirma que el identificador conserva su valor original',
+        'duplicate_institution_code' => 'corrige el código institucional repetido',
+        'duplicate_catalog_code' => 'resuelve el código institucional duplicado',
+        'serial_repeated_with_code' => 'valida que los códigos identifiquen unidades distintas',
+        'serial_collision_without_code' => 'corrige el serial repetido y asigna un identificador',
+        'ambiguous_asset_match' => 'resuelve la coincidencia ambigua',
+        'institutional_match_review' => 'resuelve la coincidencia',
+        'asset_link_collision' => 'resuelve la coincidencia ya vinculada',
+        'existing_unit_change' => 'revisa los cambios de unidad',
+        'existing_stock_change' => 'resuelve el cambio de saldo',
+        'field_too_long' => 'acorta el campo que excede el límite',
+    ];
+    $pendingMessages = $reviewRows->whereIn('kind', ['Bloqueante', 'Coincidencia', 'En revisión'])->flatMap(fn ($item) => $item->issues)->unique()->map(fn ($issue) => $pendingActions[$issue] ?? 'Revisa las incidencias indicadas')->values();
+    $pendingSummary = $pendingMessages->isNotEmpty()
+        ? ucfirst($pendingMessages->shift()).($pendingMessages->isNotEmpty() ? ' y '.$pendingMessages->join(' y ') : '')
+        : 'Revisa las filas marcadas';
     $resolvedRows = $reviewRows->filter(fn ($item) => $item->resolvedAsset !== null);
     $hasFlashUpload = session()->has('success') || session()->has('warning');
 @endphp
@@ -107,7 +134,7 @@
             @endif
         </div>
     @else
-        <div class="alert alert-warning panol-review-alert" role="status" aria-live="polite"><strong>{{ $isReady ? 'Lista para confirmar' : ($pendingCount > 0 ? 'Hay '.$pendingCount.' filas que requieren revisión' : 'El lote requiere revisión') }}</strong><br>{{ $isReady ? 'Se resolvieron las incidencias. La confirmación volverá a validar el catálogo.' : 'Resuelve las incidencias de las filas marcadas antes de confirmar. La vista previa no modifica los saldos.' }}</div>
+        <div class="alert alert-warning panol-review-alert" role="status" aria-live="polite"><strong>{{ $isReady ? 'Lista para confirmar' : ($pendingCount > 0 ? 'Hay '.$pendingCount.' filas que requieren revisión' : 'El lote requiere revisión') }}</strong><br>{{ $isReady ? 'Se resolvieron las incidencias. Al confirmar se revalidará el catálogo.' : $pendingSummary.' antes de confirmar. La vista previa no modifica saldos.' }}</div>
     @endif
     @error('revision')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
     <div class="panol-review-summary" aria-label="Resumen de filas">
@@ -125,14 +152,14 @@
                 @endforeach
             </div>
             <div class="panol-review-table-wrap" tabindex="0" aria-label="Tabla de revisión, desplazamiento horizontal disponible">
-                <table class="table align-middle mb-0 panol-review-data-table"><thead><tr><th scope="col">Fila</th><th scope="col">Material / ubicación</th><th scope="col">Resultado</th><th scope="col">Detalle y acción</th></tr></thead><tbody>
+                <table class="table align-middle mb-0 panol-review-data-table {{ $isReady ? 'is-ready' : '' }}"><colgroup><col><col><col><col></colgroup><thead><tr><th scope="col">Fila</th><th scope="col">Material / ubicación</th><th scope="col">Resultado</th><th scope="col">Detalle y acción</th></tr></thead><tbody>
                     @foreach($reviewRows as $item)
                         @php($row = $item->row)
                         <tr data-review-result="{{ $item->kind }}">
-                            <td>{{ $item->number }}</td>
+                            <td>@if($item->kind === 'Aceptada')<button class="btn btn-link panol-review-row-detail panol-review-row-origin" type="button" data-review-toggle="review-detail-{{ $row->id }}" aria-label="Ver origen de fila {{ $item->number }}" aria-expanded="false" aria-controls="review-detail-{{ $row->id }}">{{ $item->number }}</button>@else{{ $item->number }}@endif</td>
                             <td><strong>{{ $item->material }}</strong><span class="panol-review-location">{{ $item->location }}</span></td>
                             <td><span class="panol-review-tag {{ $item->kind === 'Bloqueante' ? 'is-blocked' : ($item->kind === 'Coincidencia' ? 'is-warning' : '') }}">{{ $item->kind }}</span></td>
-                            <td><span>{{ $item->summary }}</span>@if($item->kind !== 'Aceptada')<button class="btn btn-outline-primary panol-review-row-action" type="button" data-review-toggle="review-detail-{{ $row->id }}" aria-expanded="false" aria-controls="review-detail-{{ $row->id }}">Revisar fila {{ $item->number }}</button>@else<button class="btn btn-link panol-review-row-detail" type="button" data-review-toggle="review-detail-{{ $row->id }}" aria-expanded="false" aria-controls="review-detail-{{ $row->id }}">Ver origen</button>@endif</td>
+                            <td><span>{{ $item->summary }}</span>@if($item->kind !== 'Aceptada')<button class="btn btn-outline-primary panol-review-row-action" type="button" data-review-toggle="review-detail-{{ $row->id }}" aria-expanded="false" aria-controls="review-detail-{{ $row->id }}">Revisar fila {{ $item->number }}</button>@endif</td>
                         </tr>
                         <tr class="panol-review-expanded" id="review-detail-{{ $row->id }}" hidden><td colspan="4"><div class="panol-review-expanded-content">
                             <div class="panol-review-expanded-title"><strong>Detalle de {{ $row->hoja }} · fila{{ $item->members->count() > 1 ? 's' : '' }} {{ $item->members->pluck('fila')->join(', ') }}</strong><button class="btn-close" type="button" data-review-close aria-label="Cerrar detalle"></button></div>
@@ -172,20 +199,20 @@
             <p>
                 @can('panol.descargar', $panol)
                     <a class="panol-review-download" href="{{ route('panoles.imports.original', [$panol, $import->uuid]) }}" aria-label="Descargar original {{ $import->archivo_nombre }}">
-                        <i class="bi bi-download me-1" aria-hidden="true"></i><strong>{{ $import->archivo_nombre }}</strong><br>
-                        <span class="panol-review-file-data">Hojas: {{ $sheetNames ?: '—' }}<br>{{ $panol->nombre }}</span>
+                        <strong>{{ $import->archivo_nombre }}</strong><br>
+                        <span class="panol-review-file-data">{{ $import->rows->pluck('hoja')->unique()->count() === 1 ? 'Hoja' : 'Hojas' }}: {{ $sheetNames ?: '—' }}<br>Pañol: {{ $panolContextName }}</span>
                     </a>
                 @else
-                    <strong>{{ $import->archivo_nombre }}</strong><br>Hojas: {{ $sheetNames ?: '—' }}<br>{{ $panol->nombre }}
+                    <strong>{{ $import->archivo_nombre }}</strong><br>{{ $import->rows->pluck('hoja')->unique()->count() === 1 ? 'Hoja' : 'Hojas' }}: {{ $sheetNames ?: '—' }}<br>Pañol: {{ $panolContextName }}
                 @endcan
             </p>
             <hr>
-            <h3>Antes de confirmar</h3><p>Se conservan las ubicaciones, identificadores como texto y filas de origen. La confirmación revalida el catálogo.</p>
+            <h3>Antes de confirmar</h3><p>Se conservarán las ubicaciones, identificadores como texto y filas de origen. La confirmación revalida el catálogo.</p>
             @forelse($reviewRows->whereIn('kind', ['Coincidencia', 'En revisión']) as $item)
                 <p><strong>{{ $item->kind === 'Coincidencia' ? 'Decisión' : 'Revisión' }} · fila {{ $item->number }}</strong><br>{{ $item->kind === 'Coincidencia' ? 'Pendiente de revisión manual.' : $item->summary }}</p>
             @empty
                 @foreach($resolvedRows as $item)
-                    <p><strong>Decisión · {{ $item->row->hoja }} · fila {{ $item->number }}</strong><br>Vincular {{ $item->resolvedAsset->activo_fijo }}. La custodia sigue en revisión.</p>
+                    <p><strong>Decisión{{ $import->rows->pluck('hoja')->unique()->count() > 1 ? ' · '.$item->row->hoja : '' }} · fila {{ $item->number }}</strong><br>Vincular activo institucional; no duplicar disponibilidad.</p>
                 @endforeach
             @endforelse
             <small>{{ $import->estado === 'confirmed' ? 'Archivo de la carga confirmada' : 'Archivo en revisión' }}</small>
