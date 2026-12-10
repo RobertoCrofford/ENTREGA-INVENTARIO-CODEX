@@ -13,7 +13,7 @@
     </nav>
     <div class="panol-heading">
         <div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Catálogo de Pañol</h1><p>Consulta materiales y cantidades por ubicación física.</p></div>
-        @can('panol.importar', $panol)<a class="btn btn-primary" href="{{ route('panoles.imports.index', $panol) }}"><i class="bi bi-upload me-1" aria-hidden="true"></i>Cargar Excel</a>@endcan
+        @can('panol.importar', $panol)<a class="btn btn-primary" href="{{ route('panoles.imports.index', $panol) }}"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>Cargar Excel</a>@endcan
     </div>
 
     <div class="panol-toolbar"><nav class="panol-tabs" aria-label="Secciones de Pañol"><a href="{{ route('panoles.catalog', $panol) }}" aria-current="page">Catálogo</a><a href="{{ route('panoles.imports.index', $panol) }}">Carga inicial</a></nav></div>
@@ -22,8 +22,8 @@
         <div><label class="form-label" for="buscar-material">Buscar material</label><input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" placeholder="Nombre, código, marca o modelo"></div>
         <div><label class="form-label" for="ubicacion">Ubicación</label><select id="ubicacion" class="form-select" name="ubicacion"><option value="">Todas las ubicaciones</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((string) $locationId === (string) $location->id)>{{ $location->nombre }}</option>@endforeach</select></div>
         <div><label class="form-label" for="estado">Estado</label><select id="estado" class="form-select" name="estado"><option value="">Todos los estados</option>@foreach($states as $option)<option value="{{ $option }}" @selected($state === $option)>{{ $option }}</option>@endforeach</select></div>
-        <button class="btn btn-outline-primary" type="submit"><i class="bi bi-funnel me-1" aria-hidden="true"></i>Filtrar</button>
-        <a class="btn btn-outline-secondary d-inline-flex align-items-center" href="{{ route('panoles.catalog', $panol) }}">Limpiar</a>
+        <button class="btn btn-outline-primary" type="submit">Filtrar</button>
+        <a class="btn btn-outline-primary d-inline-flex align-items-center" href="{{ route('panoles.catalog', $panol) }}">Limpiar</a>
     </form>
 
     <div class="panol-card">
