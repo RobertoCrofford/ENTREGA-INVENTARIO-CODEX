@@ -3,7 +3,7 @@
 @section('title', 'Catálogo de Pañol · Inventario Institucional')
 
 @section('content')
-<section class="panol-page">
+<section class="panol-page panol-catalog-page">
     <nav class="panol-breadcrumb" aria-label="Ruta de navegación">
         <ol>
             <li><a href="{{ route('dashboard') }}">Inventario</a></li>

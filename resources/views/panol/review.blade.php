@@ -86,14 +86,13 @@
     $pendingRowsCount = $matchCount + $reviewCount;
     $pendingFilterLabel = $reviewCount > 0 ? 'Pendientes de revisión' : 'Coincidencias';
     $pendingFilterValue = $reviewCount > 0 ? 'Pendientes' : 'Coincidencias';
-    $pendingMessages = $reviewRows->whereIn('kind', ['Bloqueante', 'Coincidencia', 'En revisión'])->flatMap(fn ($item) => $item->issues)->unique()->map(fn ($issue) => $labels[$issue] ?? 'Revisión requerida.')->values();
     $resolvedRows = $reviewRows->filter(fn ($item) => $item->resolvedAsset !== null);
     $hasFlashUpload = session()->has('success') || session()->has('warning');
 @endphp
-<section class="panol-page panol-review-page {{ $blockedCount > 0 ? 'has-blockers' : '' }}">
+<section class="panol-page panol-review-page">
     <nav class="panol-breadcrumb" aria-label="Ruta de navegación"><ol><li><a href="{{ route('dashboard') }}">Inventario</a></li><li><a href="{{ route('panoles.index') }}">Pañol</a></li><li aria-current="page">Carga inicial</li></ol></nav>
     @if($hasFlashUpload)<div class="alert alert-success panol-review-upload-flash" role="status">Archivo cargado para revisión. La vista previa no modifica existencias.</div>@endif
-    <div class="panol-heading panol-review-heading"><div><span class="panol-eyebrow">{{ $panol->nombre }} · Carga inicial</span><h1>Revisar carga inicial</h1><p>Revisa cada fila antes de aplicar saldos al pañol.</p></div><a class="btn btn-primary" href="{{ route('panoles.catalog', $panol) }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Volver al catálogo</a></div>
+    <div class="panol-heading panol-review-heading"><div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Revisar carga inicial</h1><p>Revisa cada fila antes de aplicar saldos al pañol.</p></div><a class="btn btn-primary" href="{{ route('panoles.catalog', $panol) }}"><span aria-hidden="true">←</span> Volver al catálogo</a></div>
     <div class="panol-toolbar"><nav class="panol-tabs" aria-label="Secciones de Pañol"><a href="{{ route('panoles.catalog', $panol) }}">Catálogo</a><a href="{{ route('panoles.imports.index', $panol) }}" aria-current="page">Carga inicial</a></nav></div>
     @if($import->estado === 'confirmed')
         <div class="alert alert-success panol-review-alert" role="status">
@@ -108,7 +107,7 @@
             @endif
         </div>
     @else
-        <div class="alert alert-warning panol-review-alert" role="status" aria-live="polite"><strong>{{ $isReady ? 'Lista para confirmar' : ($pendingCount > 0 ? 'Hay '.$pendingCount.' filas que requieren revisión' : 'El lote requiere revisión') }}</strong><br>{{ $isReady ? 'Se resolvieron las incidencias. La confirmación volverá a validar el catálogo.' : $pendingMessages->join(' ').' La vista previa no modifica los saldos.' }}</div>
+        <div class="alert alert-warning panol-review-alert" role="status" aria-live="polite"><strong>{{ $isReady ? 'Lista para confirmar' : ($pendingCount > 0 ? 'Hay '.$pendingCount.' filas que requieren revisión' : 'El lote requiere revisión') }}</strong><br>{{ $isReady ? 'Se resolvieron las incidencias. La confirmación volverá a validar el catálogo.' : 'Resuelve las incidencias de las filas marcadas antes de confirmar. La vista previa no modifica los saldos.' }}</div>
     @endif
     @error('revision')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
     <div class="panol-review-summary" aria-label="Resumen de filas">
@@ -169,16 +168,27 @@
             </footer>
         </section>
         <aside class="panol-review-context panol-card" aria-label="Contexto del archivo">
-            <h2>Archivo de carga</h2><p><strong>{{ $import->archivo_nombre }}</strong><br>Hojas: {{ $sheetNames ?: '—' }}<br>Pañol: {{ $panol->nombre }}</p><hr>
+            <h2>Archivo de carga</h2>
+            <p>
+                @can('panol.descargar', $panol)
+                    <a class="panol-review-download" href="{{ route('panoles.imports.original', [$panol, $import->uuid]) }}" aria-label="Descargar original {{ $import->archivo_nombre }}">
+                        <i class="bi bi-download me-1" aria-hidden="true"></i><strong>{{ $import->archivo_nombre }}</strong><br>
+                        <span class="panol-review-file-data">Hojas: {{ $sheetNames ?: '—' }}<br>{{ $panol->nombre }}</span>
+                    </a>
+                @else
+                    <strong>{{ $import->archivo_nombre }}</strong><br>Hojas: {{ $sheetNames ?: '—' }}<br>{{ $panol->nombre }}
+                @endcan
+            </p>
+            <hr>
             <h3>Antes de confirmar</h3><p>Se conservan las ubicaciones, identificadores como texto y filas de origen. La confirmación revalida el catálogo.</p>
             @forelse($reviewRows->whereIn('kind', ['Coincidencia', 'En revisión']) as $item)
                 <p><strong>{{ $item->kind === 'Coincidencia' ? 'Decisión' : 'Revisión' }} · fila {{ $item->number }}</strong><br>{{ $item->kind === 'Coincidencia' ? 'Pendiente de revisión manual.' : $item->summary }}</p>
             @empty
                 @foreach($resolvedRows as $item)
-                    <p><strong>Decisión · {{ $item->row->hoja }} · fila {{ $item->number }}</strong><br>Vincular {{ $item->resolvedAsset->activo_fijo }}.</p>
+                    <p><strong>Decisión · {{ $item->row->hoja }} · fila {{ $item->number }}</strong><br>Vincular {{ $item->resolvedAsset->activo_fijo }}. La custodia sigue en revisión.</p>
                 @endforeach
             @endforelse
-            @can('panol.descargar', $panol)<a class="panol-review-download" href="{{ route('panoles.imports.original', [$panol, $import->uuid]) }}"><i class="bi bi-download me-1" aria-hidden="true"></i>Descargar original</a>@else<small>El archivo se conserva en almacenamiento privado.</small>@endcan
+            <small>{{ $import->estado === 'confirmed' ? 'Archivo de la carga confirmada' : 'Archivo en revisión' }}</small>
         </aside>
     </div>
 </section>
