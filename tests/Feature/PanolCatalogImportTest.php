@@ -5,18 +5,21 @@ namespace Tests\Feature;
 use App\Models\Asset;
 use App\Models\Panol;
 use App\Models\PanolImport;
+use App\Models\PanolIncident;
 use App\Models\PanolMembership;
 use App\Models\PanolStock;
 use App\Models\PanolUnit;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Panol\CatalogImportService;
+use App\Services\Panol\CirculationService;
 use Database\Seeders\DatabaseSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -249,6 +252,51 @@ class PanolCatalogImportTest extends TestCase
         $this->assertSame('no_disponible', $stock->disponibilidad);
         $this->assertSame('En uso', $stock->conditions()->value('estado_material'));
         $this->assertDatabaseHas('existencias', ['producto_id' => $productId, 'cantidad' => 9, 'stock_minimo' => 2, 'version' => 4]);
+    }
+
+    public function test_excel_correction_during_open_loan_does_not_restore_unit_availability(): void
+    {
+        $imports = app(CatalogImportService::class);
+        $circulation = app(CirculationService::class);
+        $initial = $this->preview($imports, [$this->unitRow('UNIT-LOAN-CORRECTION', 'SERIAL-LOAN-CORRECTION')]);
+        $imports->confirm($initial, $this->actor);
+        $unit = PanolUnit::query()->where('panol_id', $this->panol->id)->firstOrFail();
+        $student = $circulation->registerStudent($this->panol, $this->actor, '11.111.111-1', 'Andrea Fuentes Soto');
+        $loan = $circulation->checkout($this->panol, $student, $this->actor, '2026-12-30T18:00', (string) Str::uuid(), [['tipo' => 'unidad', 'id' => $unit->id]]);
+
+        $correction = $this->unitRow('UNIT-LOAN-CORRECTION', 'SERIAL-LOAN-CORRECTION');
+        $correction['Comentario'] = 'Corrección sintética durante préstamo';
+        $import = $this->preview($imports, [$correction]);
+        $imports->resolve($import, $import->rows->first(), 'approve_unit_update', $this->actor);
+        $this->assertSame('confirmed', $imports->confirm($import->fresh(), $this->actor)['status']);
+        $this->assertSame('Corrección sintética durante préstamo', $unit->fresh()->comentario);
+        $this->assertFalse($circulation->unitAvailable($unit->fresh()));
+
+        $circulation->returnLoan($this->panol, $loan, $this->actor, (string) Str::uuid(), 'utilizable');
+        $this->assertTrue($circulation->unitAvailable($unit->fresh()));
+    }
+
+    public function test_excel_correction_during_quarantine_does_not_release_incident(): void
+    {
+        $imports = app(CatalogImportService::class);
+        $circulation = app(CirculationService::class);
+        $initial = $this->preview($imports, [$this->unitRow('UNIT-QUARANTINE-CORRECTION', 'SERIAL-QUARANTINE-CORRECTION')]);
+        $imports->confirm($initial, $this->actor);
+        $unit = PanolUnit::query()->where('panol_id', $this->panol->id)->firstOrFail();
+        $student = $circulation->registerStudent($this->panol, $this->actor, '11.111.111-1', 'Andrea Fuentes Soto');
+        $loan = $circulation->checkout($this->panol, $student, $this->actor, '2026-12-30T18:00', (string) Str::uuid(), [['tipo' => 'unidad', 'id' => $unit->id]]);
+        $circulation->returnLoan($this->panol, $loan, $this->actor, (string) Str::uuid(), 'incidencia', 'Daño sintético pendiente.');
+
+        $correction = $this->unitRow('UNIT-QUARANTINE-CORRECTION', 'SERIAL-QUARANTINE-CORRECTION');
+        $correction['Comentario'] = 'Corrección sintética durante cuarentena';
+        $import = $this->preview($imports, [$correction]);
+        $imports->resolve($import, $import->rows->first(), 'approve_unit_update', $this->actor);
+        $this->assertSame('confirmed', $imports->confirm($import->fresh(), $this->actor)['status']);
+        $this->assertFalse($circulation->unitAvailable($unit->fresh()));
+
+        $incident = PanolIncident::query()->firstOrFail();
+        $circulation->resolveIncident($this->panol, $incident, $this->actor, 'Revisión sintética completada.', true);
+        $this->assertTrue($circulation->unitAvailable($unit->fresh()));
     }
 
     public function test_superadmin_without_membership_cannot_bypass_panol_authorization(): void

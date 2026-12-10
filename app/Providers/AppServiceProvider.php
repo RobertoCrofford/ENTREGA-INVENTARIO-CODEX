@@ -48,6 +48,10 @@ class AppServiceProvider extends ServiceProvider
             ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_confirmar_importacion', true)->exists());
         Gate::define('panol.descargar', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
             ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_descargar', true)->exists());
+        Gate::define('panol.operar_prestamos', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_operar_prestamos', true)->exists());
+        Gate::define('panol.resolver_incidencias', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
+            ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_resolver_incidencias', true)->exists());
 
         Gate::define('consultar-inventario', fn (User $user) => $user->activo && $user->tieneRol(Role::APOYO_TECNICO, Role::TECNICO, Role::DIRECTOR_TECNICO, Role::SUPERADMIN));
         Gate::define('escanear-inventario', fn (User $user) => $user->activo);

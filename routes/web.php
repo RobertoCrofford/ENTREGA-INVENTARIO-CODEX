@@ -4,24 +4,27 @@ use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetDisposalController;
 use App\Http\Controllers\AssetImportController;
 use App\Http\Controllers\AuditLogController;
-use App\Http\Controllers\CalendarEventController;
-use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\AdminRecoveryController;
+use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\InitialSetupController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
+use App\Http\Controllers\CalendarEventController;
+use App\Http\Controllers\DashboardReportController;
 use App\Http\Controllers\InventoryMovementController;
-use App\Http\Controllers\PhysicalInventoryController;
 use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\SystemStatusController;
-use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PanolCirculationController;
 use App\Http\Controllers\PanolController;
+use App\Http\Controllers\PhysicalInventoryController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RepairController;
 use App\Http\Controllers\ScanController;
+use App\Http\Controllers\SystemStatusController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WarehouseController;
-use App\Http\Controllers\DashboardReportController;
+use App\Models\Role;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -32,7 +35,7 @@ Route::get('/ready', function () {
         DB::select('select 1');
 
         return response()->json(['status' => 'ok']);
-    } catch (\Throwable) {
+    } catch (Throwable) {
         return response()->json(['status' => 'unavailable'], 503);
     }
 })->name('health.ready');
@@ -62,6 +65,15 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/panoles', [PanolController::class, 'choose'])->middleware('can:panol.tiene-acceso')->name('panoles.index');
         Route::prefix('panoles/{panol:slug}')->name('panoles.')->group(function (): void {
             Route::get('/', [PanolController::class, 'catalog'])->name('catalog');
+            Route::get('/mostrador', [PanolCirculationController::class, 'index'])->name('circulation.index');
+            Route::post('/alumnos/buscar', [PanolCirculationController::class, 'lookupStudent'])->name('circulation.students.lookup');
+            Route::post('/alumnos', [PanolCirculationController::class, 'registerStudent'])->name('circulation.students.store');
+            Route::post('/prestamos', [PanolCirculationController::class, 'checkout'])->name('circulation.loans.store');
+            Route::get('/historial', [PanolCirculationController::class, 'history'])->name('circulation.history');
+            Route::post('/historial/alumno', [PanolCirculationController::class, 'historyByRut'])->name('circulation.history.student');
+            Route::post('/historial/material', [PanolCirculationController::class, 'historyByMaterial'])->name('circulation.history.material');
+            Route::post('/prestamos/{loan}/devolucion', [PanolCirculationController::class, 'returnLoan'])->name('circulation.returns.store');
+            Route::post('/incidencias/{incident}/resolver', [PanolCirculationController::class, 'resolveIncident'])->name('circulation.incidents.resolve');
             Route::get('/imports', [PanolController::class, 'imports'])->name('imports.index');
             Route::post('/imports/preview', [PanolController::class, 'preview'])->name('imports.preview');
             Route::get('/imports/{uuid}', [PanolController::class, 'showImport'])->name('imports.show');
@@ -76,7 +88,7 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/mobile/inventories/{physicalInventory}/lookup', [PhysicalInventoryController::class, 'mobileLookup'])->name('mobile.inventory.lookup');
         Route::get('/mobile/inventories/{physicalInventory}/state', [PhysicalInventoryController::class, 'mobileState'])->name('mobile.inventory.state');
         Route::get('/dashboard', function () {
-            $isTechnicalSupport = auth()->user()->tieneRol(\App\Models\Role::APOYO_TECNICO);
+            $isTechnicalSupport = auth()->user()->tieneRol(Role::APOYO_TECNICO);
             $assetStates = Schema::hasTable('estados_activo') ? DB::table('activos')
                 ->join('estados_activo', 'activos.estado_activo_id', '=', 'estados_activo.id')
                 ->selectRaw('estados_activo.codigo, COUNT(*) as total')->groupBy('estados_activo.codigo')->pluck('total', 'codigo') : collect();
@@ -93,8 +105,8 @@ Route::middleware(['auth', 'active'])->group(function () {
             $movementRows = Schema::hasTable('movimientos_inventario') ? DB::table('movimientos_inventario')
                 ->where('estado', 'publicado')->where('publicado_at', '>=', now()->subMonths(5)->startOfMonth())
                 ->selectRaw("{$movementPeriod} as periodo, COUNT(*) as total")->groupBy('periodo')->pluck('total', 'periodo') : collect();
-            $eventMonths = $months->map(fn ($month) => ['label' => \Carbon\Carbon::createFromFormat('Y-m', $month)->translatedFormat('M'), 'total' => (int) ($eventRows[$month] ?? 0)]);
-            $movementMonths = $months->map(fn ($month) => ['label' => \Carbon\Carbon::createFromFormat('Y-m', $month)->translatedFormat('M'), 'total' => (int) ($movementRows[$month] ?? 0)]);
+            $eventMonths = $months->map(fn ($month) => ['label' => Carbon::createFromFormat('Y-m', $month)->translatedFormat('M'), 'total' => (int) ($eventRows[$month] ?? 0)]);
+            $movementMonths = $months->map(fn ($month) => ['label' => Carbon::createFromFormat('Y-m', $month)->translatedFormat('M'), 'total' => (int) ($movementRows[$month] ?? 0)]);
             $eventsThisWeek = Schema::hasTable('eventos_calendario') ? DB::table('eventos_calendario')->where('estado', '!=', 'cancelado')->whereBetween('inicio_at', [now()->startOfWeek(), now()->endOfWeek()])->count() : 0;
             $eventsThisYear = Schema::hasTable('eventos_calendario') ? DB::table('eventos_calendario')->where('estado', '!=', 'cancelado')->whereYear('inicio_at', now()->year)->count() : 0;
             $physicalTotal = (int) $physicalStates->sum();

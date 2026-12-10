@@ -8,6 +8,7 @@ use App\Models\PanolImportRow;
 use App\Models\PanolStockCondition;
 use App\Services\AuditService;
 use App\Services\Panol\CatalogImportService;
+use App\Services\Panol\CirculationService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class PanolController extends Controller
         return view('panol.choose', compact('panoles'));
     }
 
-    public function catalog(Request $request, Panol $panol): View
+    public function catalog(Request $request, Panol $panol, CirculationService $circulation): View
     {
         Gate::authorize('panol.consultar', $panol);
         $filters = $request->validate([
@@ -73,7 +74,11 @@ class PanolController extends Controller
         }
 
         $rows = collect();
-        foreach ($unitsQuery->limit(10_001)->get() as $unit) {
+        $unitRecords = $unitsQuery->limit(10_001)->get();
+        $stockRecords = $stocksQuery->limit(10_001)->get();
+        $unitAvailability = $circulation->unitAvailabilityMap($unitRecords);
+        $stockAvailability = $circulation->quantityAvailabilityMap($stockRecords);
+        foreach ($unitRecords as $unit) {
             $unitState = $unit->estado_material ?: 'Sin estado informado';
             $rows->push((object) [
                 'tipo' => 'Unidad',
@@ -88,12 +93,12 @@ class PanolController extends Controller
                 'cantidad' => 1,
                 'codigo' => $unit->codigo_instituto,
                 'serial' => $unit->serial,
-                'disponibilidad' => $unit->disponibilidad,
+                'disponibilidad' => ($unitAvailability[$unit->id] ?? false) ? 'disponible' : 'no_disponible',
                 'custodia_pendiente' => $unit->activo_institucional_id !== null,
                 'detalle' => $unit->comentario,
             ]);
         }
-        foreach ($stocksQuery->limit(10_001)->get() as $stock) {
+        foreach ($stockRecords as $stock) {
             $stateDistribution = $stock->conditions->sortBy('estado_material')->map(fn (object $item) => [
                 'estado' => $item->estado_material ?: 'Sin estado informado',
                 'cantidad' => (int) $item->cantidad,
@@ -116,7 +121,8 @@ class PanolController extends Controller
                 'cantidad' => $stock->cantidad,
                 'codigo' => null,
                 'serial' => null,
-                'disponibilidad' => $stock->disponibilidad,
+                'disponibilidad' => ($stockAvailability[$stock->id] ?? 0) > 0 ? 'disponible' : 'no_disponible',
+                'cantidad_disponible' => $stockAvailability[$stock->id] ?? 0,
                 'custodia_pendiente' => false,
                 'detalle' => null,
             ]);
