@@ -26,11 +26,11 @@
         <a class="btn btn-outline-primary d-inline-flex align-items-center" href="{{ route('panoles.catalog', $panol) }}">Limpiar</a>
     </form>
 
-    <div class="panol-card">
-        <div class="panol-card-header"><div><h2>Materiales del pañol</h2><p>{{ $catalog->total() }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</p></div><span class="small text-body-secondary">Cantidades por ubicación</span></div>
+    <div class="panol-card panol-catalog-card">
+        <div class="panol-card-header"><div><h2>Materiales del pañol</h2><small>{{ $catalog->total() }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</small></div><small>Cantidades por ubicación</small></div>
         @if($catalog->count())
             <div class="panol-table-wrap" tabindex="0" aria-label="Tabla de materiales, desplazamiento horizontal disponible">
-                <table class="table panol-table"><colgroup><col class="panol-col-material"><col class="panol-col-location"><col class="panol-col-state"><col class="panol-col-quantity"><col class="panol-col-code"><col class="panol-col-details"></colgroup><thead><tr><th scope="col">Material</th><th scope="col">Ubicación</th><th scope="col">Estado</th><th scope="col">Cantidad</th><th scope="col">Código instituto</th><th scope="col"><span class="visually-hidden">Detalle</span></th></tr></thead>
+                <table class="table panol-table"><thead><tr><th scope="col">Material</th><th scope="col">Ubicación</th><th scope="col">Estado</th><th scope="col">Cantidad</th><th scope="col">Código instituto</th><th scope="col"><span class="visually-hidden">Detalle</span></th></tr></thead>
                     <tbody>@foreach($catalog as $row)
                         <tr>
                             <td>
@@ -40,11 +40,11 @@
                                 @endif</span>
                             </td>
                             <td>{{ $row->ubicacion }}</td><td><span class="panol-status">{{ $row->estado }}</span></td>
-                            <td class="fw-semibold">{{ $row->cantidad }} {{ $row->cantidad === 1 ? 'unidad' : 'unidades' }}</td>
+                            <td><strong>{{ $row->cantidad }} {{ $row->cantidad === 1 ? 'unidad' : 'unidades' }}</strong></td>
                             <td>{{ $row->codigo ?: '—' }}</td>
                             <td>
                                 <details class="panol-catalog-details">
-                                    <summary aria-label="Ver detalle de {{ $row->material }}">Ver detalle</summary>
+                                    <summary class="btn btn-outline-primary" aria-label="Ver detalle de {{ $row->material }}">Ver detalle</summary>
                                     <dl>
                                         <div><dt>Tipo</dt><dd>{{ $row->tipo }}</dd></div>
                                         @if($row->cantidad_estados > 1)<div><dt>Distribución de estados</dt><dd>{{ $row->estado_detalle }}</dd></div>@endif

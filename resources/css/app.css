@@ -180,7 +180,7 @@ body.institutional-page { min-height: 100vh; color: var(--text); background: var
 .panol-tabs { display: flex; gap: 6px; }
 .panol-tabs a { min-height: 44px; display: inline-flex; align-items: center; padding: 0 20px; color: var(--muted); border-bottom: 3px solid transparent; font-weight: 700; text-decoration: none; }
 .panol-tabs a[aria-current="page"] { color: var(--accent-soft); border-bottom-color: var(--accent); }
-.panol-filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto auto; gap: 12px; align-items: end; padding: 18px 20px; margin-bottom: 16px; background: var(--surface-card); border: 1px solid var(--line); border-radius: 10px; }
+.panol-filters { display: grid; grid-template-columns: 2fr 1fr 1fr auto auto; gap: 12px; align-items: end; padding: 18px 20px; margin-bottom: 16px; background: var(--surface-card); border: 1px solid var(--line); border-radius: 10px; transform: translateZ(0); }
 .panol-filters > * { min-width: 0; }
 .panol-filters .form-control, .panol-filters .form-select, .panol-filters .btn, .panol-upload .form-control, .panol-upload .btn, .panol-review-card .btn { min-height: 44px; }
 .panol-filters .form-label { display: block; margin-bottom: 6px; color: var(--text); font-size: .75rem; font-weight: 700; line-height: 18px; }
@@ -188,17 +188,19 @@ body.institutional-page { min-height: 100vh; color: var(--text); background: var
 .panol-card-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
 .panol-card-header h2 { margin: 0; color: var(--text); font-size: 1rem; font-weight: 700; }
 .panol-card-header p { margin: 4px 0 0; color: var(--muted); font-size: .75rem; }
+.panol-catalog-card { transform: translateZ(0); }
+.panol-catalog-card .panol-card-header { padding: 15px 20px; }
+.panol-catalog-card .panol-card-header small { color: var(--muted); font-size: .75rem; }
 .panol-table-wrap { position: relative; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
-.panol-table { width: 100%; min-width: 800px; margin: 0; color: var(--text); vertical-align: middle; table-layout: fixed; }
-.panol-col-material { width: 24.5%; }.panol-col-location { width: 11.9%; }.panol-col-state { width: 14%; }.panol-col-quantity { width: 14.9%; }.panol-col-code { width: 16.6%; }.panol-col-details { width: 18.1%; }
-.panol-table thead th { padding: .92rem 16px; color: var(--muted); background: transparent; border-color: var(--line); font-size: .78rem; font-weight: 700; letter-spacing: normal; text-transform: none; }
-.panol-table tbody td { padding: 13.225px 16px; border-color: var(--line); }
+.panol-table { width: 100%; min-width: 800px; margin: 0; color: var(--text); vertical-align: middle; }
+.panol-table thead th { background: transparent; border-color: var(--line); letter-spacing: normal; text-transform: none; }
+.panol-catalog-card tbody td { padding-block: 13.225px; }
 .panol-table tbody tr:hover { background: var(--surface-hover); }
-.panol-material-name { display: block; color: var(--text); font-weight: 730; }
+.panol-material-name { display: block; color: var(--text); font-weight: 700; }
 .panol-subtle { display: block; margin-top: 3px; color: var(--muted); font-size: .75rem; }
-.panol-status { display: inline-flex; align-items: center; padding: 4px 7px; color: var(--text); background: var(--surface-hover); border-radius: 4px; font-size: .75rem; font-weight: 700; line-height: 18px; }
-.panol-catalog-details { min-width: 112px; }
-.panol-catalog-details > summary { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 12px; color: var(--accent-soft); background: transparent; border: 1px solid #9268a7; border-radius: 8px; cursor: pointer; font-weight: 700; list-style: none; white-space: nowrap; }
+.panol-catalog-card .panol-subtle { margin-top: 0; }
+.panol-status { display: inline-block; padding: 4px 7px; color: var(--text); background: var(--surface-hover); border-radius: 4px; font-size: .75rem; font-weight: 700; line-height: 18px; }
+.panol-catalog-details > summary { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; list-style: none; white-space: nowrap; }
 .panol-catalog-details > summary::-webkit-details-marker { display: none; }
 .panol-catalog-details > summary:hover, .panol-catalog-details[open] > summary { background: var(--surface-hover); }
 .panol-catalog-details > dl { min-width: 190px; display: grid; gap: 8px; padding: 12px; margin: 8px 0 0; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; }
