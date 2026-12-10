@@ -75,9 +75,14 @@
                     <a class="sidebar-link @if(request()->routeIs('physical-inventories.*')) active @endif" href="{{ route('physical-inventories.index') }}"><i class="bi bi-clipboard-check"></i>Inventario físico</a>
                 @endcan
                 @can('importar-activos')<a class="sidebar-link @if(request()->routeIs('imports.*')) active @endif" href="{{ route('imports.assets.index') }}"><i class="bi bi-cloud-arrow-up"></i>Importaciones</a>@endcan
-                @can('panol.tiene-acceso')<a class="sidebar-link @if(request()->routeIs('panoles.*')) active @endif" href="{{ route('panoles.index') }}"><i class="bi bi-boxes"></i>Pañol</a>@endcan
+                @if(!request()->routeIs('panoles.*'))
+                    @can('panol.tiene-acceso')<a class="sidebar-link" href="{{ route('panoles.index') }}"><i class="bi bi-boxes"></i>Pañol</a>@endcan
+                @endif
                 @can('consultar-inventario')<a class="sidebar-link @if(request()->routeIs('repairs.*')) active @endif" href="{{ route('repairs.index') }}"><i class="bi bi-tools"></i>Reparaciones</a>
                 <a class="sidebar-link @if(request()->routeIs('warehouses.*')) active @endif" href="{{ route('warehouses.index') }}"><i class="bi bi-building"></i>Bodega</a>@endcan
+                @if(request()->routeIs('panoles.*'))
+                    @can('panol.tiene-acceso')<a class="sidebar-link active" href="{{ route('panoles.index') }}"><i class="bi bi-box-seam"></i>Pañol</a>@endcan
+                @endif
                 <a class="sidebar-link @if(request()->routeIs('help.*')) active @endif" href="{{ route('help.index') }}"><i class="bi bi-question-circle"></i>Ayuda</a>
             </nav>
             @canany(['administrar-usuarios', 'ver-bitacora'])

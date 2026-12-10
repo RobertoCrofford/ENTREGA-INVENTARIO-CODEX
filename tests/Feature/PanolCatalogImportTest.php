@@ -320,6 +320,24 @@ class PanolCatalogImportTest extends TestCase
             ->assertSee('Falta la ubicación física.');
     }
 
+    public function test_catalog_keeps_a_mixed_stock_state_breakdown_accessible(): void
+    {
+        $service = app(CatalogImportService::class);
+        $import = $this->preview($service, [
+            $this->unitRow('', '', 'Bodega 1', 'Cable de red', 'Operativo'),
+            $this->unitRow('', '', 'Bodega 1', 'Cable de red', 'En revisión'),
+        ]);
+        $service->confirm($import, $this->actor);
+
+        $this->actingAs($this->actor)
+            ->get(route('panoles.catalog', $this->panol))
+            ->assertOk()
+            ->assertSee('Varios estados')
+            ->assertSee('Distribución de estados')
+            ->assertSee('1 × En revisión')
+            ->assertSee('1 × Operativo');
+    }
+
     public function test_resolving_a_row_after_confirmation_is_rejected(): void
     {
         $service = app(CatalogImportService::class);

@@ -74,6 +74,7 @@ class PanolController extends Controller
 
         $rows = collect();
         foreach ($unitsQuery->limit(10_001)->get() as $unit) {
+            $unitState = $unit->estado_material ?: 'Sin estado informado';
             $rows->push((object) [
                 'tipo' => 'Unidad',
                 'registro_id' => $unit->id,
@@ -81,7 +82,9 @@ class PanolController extends Controller
                 'detalle_material' => $this->materialDetail($unit->material),
                 'categoria' => $unit->material->categoria,
                 'ubicacion' => $unit->location->nombre,
-                'estado' => $unit->estado_material ?: 'Sin estado informado',
+                'estado' => $unitState,
+                'estado_detalle' => $unitState,
+                'cantidad_estados' => 1,
                 'cantidad' => 1,
                 'codigo' => $unit->codigo_instituto,
                 'serial' => $unit->serial,
@@ -91,7 +94,15 @@ class PanolController extends Controller
             ]);
         }
         foreach ($stocksQuery->limit(10_001)->get() as $stock) {
-            $conditions = $stock->conditions->sortBy('estado_material')->map(fn (object $item) => $item->cantidad.' × '.($item->estado_material ?: 'Sin estado informado'))->implode(' · ');
+            $stateDistribution = $stock->conditions->sortBy('estado_material')->map(fn (object $item) => [
+                'estado' => $item->estado_material ?: 'Sin estado informado',
+                'cantidad' => (int) $item->cantidad,
+            ])->values();
+            $stateLabel = match ($stateDistribution->count()) {
+                0 => 'Sin estado informado',
+                1 => $stateDistribution->first()['estado'],
+                default => 'Varios estados',
+            };
             $rows->push((object) [
                 'tipo' => 'Cantidad',
                 'registro_id' => $stock->id,
@@ -99,7 +110,9 @@ class PanolController extends Controller
                 'detalle_material' => $this->materialDetail($stock->material),
                 'categoria' => $stock->material->categoria,
                 'ubicacion' => $stock->location->nombre,
-                'estado' => $conditions !== '' ? $conditions : 'Sin estado informado',
+                'estado' => $stateLabel,
+                'estado_detalle' => $stateDistribution->map(fn (array $item) => $item['cantidad'].' × '.$item['estado'])->implode(' · ') ?: 'Sin estado informado',
+                'cantidad_estados' => $stateDistribution->count(),
                 'cantidad' => $stock->cantidad,
                 'codigo' => null,
                 'serial' => null,
