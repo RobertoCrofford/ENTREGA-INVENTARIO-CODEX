@@ -361,6 +361,7 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 @media (max-width: 575.98px) {
     .panol-review-data-table { table-layout: fixed; }
     .panol-review-data-table col:nth-child(1) { width: 49.156px; }
+    .panol-review-data-table.is-ready col:nth-child(1) { width: 49.156px; }
     .panol-review-data-table:not(.is-ready) col:nth-child(2) { width: 123.203px; }
     .panol-review-data-table:not(.is-ready) col:nth-child(3) { width: 113.484px; }
     .panol-review-data-table:not(.is-ready) col:nth-child(4) { width: 334.156px; }
