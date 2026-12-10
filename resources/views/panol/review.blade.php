@@ -75,7 +75,7 @@
         $item->summary = $item->isQuantity
             ? $item->quantity.' '.($item->quantity === 1 ? 'unidad' : 'unidades').' sin código ni serial · fila'.($item->quantity === 1 ? ' ' : 's ').$sourceRows.'.'
             : ($kind === 'Aceptada'
-                ? ((string) ($data['Codigo Instituto'] ?? '') !== '' ? '1 unidad identificada · código '.$data['Codigo Instituto'].'.' : ((string) ($data['Serial'] ?? '') !== '' ? '1 unidad identificada · serie '.$data['Serial'].'.' : '1 unidad revisada.'))
+                ? ((string) ($data['Codigo Instituto'] ?? '') !== '' ? '1 unidad identificada · código '.$data['Codigo Instituto'].'.' : ((string) ($data['Serial'] ?? '') !== '' ? '1 unidad identificada · serie '.$data['Serial'].'.' : ((string) ($data['Modelo'] ?? '') !== '' ? 'Modelo '.$data['Modelo'].' · fila '.$item->number.'.' : '1 unidad revisada.')))
                 : collect($item->issues)->map(fn ($issue) => $shortLabels[$issue] ?? ($labels[$issue] ?? 'Revisión requerida.'))->unique()->join(' '));
         $item->resolvedAsset = $row->activo_resuelto_id ? $assets->get($row->activo_resuelto_id) : null;
         if ($item->resolvedAsset) {
@@ -134,7 +134,7 @@
             @endif
         </div>
     @else
-        <div class="alert alert-warning panol-review-alert" role="status" aria-live="polite"><strong>{{ $isReady ? 'Lista para confirmar' : ($pendingCount > 0 ? 'Hay '.$pendingCount.' filas que requieren revisión' : 'El lote requiere revisión') }}</strong><br>{{ $isReady ? 'Se resolvieron las incidencias. Al confirmar se revalidará el catálogo.' : $pendingSummary.' antes de confirmar. La vista previa no modifica saldos.' }}</div>
+        <div class="alert alert-warning panol-review-alert" role="status" aria-live="polite"><strong>{{ $isReady ? 'Lista para confirmar' : ($pendingCount > 0 ? 'Hay '.$pendingCount.' filas que requieren revisión' : 'El lote requiere revisión') }}</strong><br>{{ $isReady ? 'Se resolvieron las incidencias. Al confirmar se debe revalidar el catálogo.' : $pendingSummary.' antes de confirmar. La vista previa no modifica saldos.' }}</div>
     @endif
     @error('revision')<div class="alert alert-danger" role="alert">{{ $message }}</div>@enderror
     <div class="panol-review-summary" aria-label="Resumen de filas">
@@ -188,7 +188,7 @@
                 </tbody></table>
             </div>
             <footer class="panol-review-footer">
-                <small>{{ $import->estado === 'confirmed' ? 'Resultado confirmado y persistido.' : ($isReady ? 'Lista. Se requiere revalidar el catálogo.' : 'Confirmación no disponible: quedan '.$pendingCount.' filas por revisar.') }}</small>
+                <small>{{ $import->estado === 'confirmed' ? 'Resultado confirmado y persistido.' : ($isReady ? 'Lista. Se requiere revalidación en servidor.' : 'Confirmación no disponible: quedan '.$pendingCount.' filas por revisar.') }}</small>
                 @if($import->estado !== 'confirmed')
                     @can('panol.confirmar', $panol)<form method="POST" action="{{ route('panoles.imports.confirm', [$panol, $import->uuid]) }}">@csrf<button class="btn btn-primary" type="submit" @disabled(! $isReady)>Confirmar carga inicial</button></form>@endcan
                 @endif

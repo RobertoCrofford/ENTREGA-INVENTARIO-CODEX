@@ -283,6 +283,7 @@ body.institutional-page { min-height: 100vh; color: var(--text); background: var
    cerrado hasta que se solicite y conserva el foco al abrir/cerrar cada fila. */
 .panol-review-page .panol-review-upload-flash { margin: 0 0 12px; }
 .panol-review-heading { align-items: center; gap: 20px; }
+.panol-review-heading { transform: translateZ(0); }
 html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-review-heading .btn { min-height: 44px; white-space: nowrap; }
 .panol-review-page .panol-toolbar { margin-top: 24px; margin-bottom: 10px; }
