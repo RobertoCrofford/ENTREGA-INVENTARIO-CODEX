@@ -10,9 +10,10 @@
     @endauth
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="institutional-page">
+<body @class(['institutional-page' => true, 'panol-context' => request()->routeIs('panoles.*')])>
 @auth
     <header class="app-topbar">
+        <button class="mobile-nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false" aria-label="Abrir menú de navegación" data-mobile-nav-toggle><i class="bi bi-list" aria-hidden="true"></i></button>
         <a class="brand-link" href="{{ route('dashboard') }}"><i class="bi bi-boxes"></i><span>Inventario Institucional</span></a>
         <span class="system-status"><span></span>Operativo</span>
         <div class="topbar-actions">
@@ -59,7 +60,8 @@
         </div>
     </header>
     <div class="app-shell">
-        <aside class="app-sidebar">
+        <button class="mobile-nav-backdrop" type="button" aria-label="Cerrar menú de navegación" data-mobile-nav-backdrop hidden></button>
+        <aside class="app-sidebar" id="primary-navigation" aria-label="Navegación principal">
             <div class="sidebar-section">Operación</div>
             <nav class="sidebar-nav">
                 <a class="sidebar-link @if(request()->routeIs('dashboard')) active @endif" href="{{ route('dashboard') }}"><i class="bi bi-grid-1x2"></i>Inicio</a>
@@ -73,6 +75,7 @@
                     <a class="sidebar-link @if(request()->routeIs('physical-inventories.*')) active @endif" href="{{ route('physical-inventories.index') }}"><i class="bi bi-clipboard-check"></i>Inventario físico</a>
                 @endcan
                 @can('importar-activos')<a class="sidebar-link @if(request()->routeIs('imports.*')) active @endif" href="{{ route('imports.assets.index') }}"><i class="bi bi-cloud-arrow-up"></i>Importaciones</a>@endcan
+                @can('panol.tiene-acceso')<a class="sidebar-link @if(request()->routeIs('panoles.*')) active @endif" href="{{ route('panoles.index') }}"><i class="bi bi-boxes"></i>Pañol</a>@endcan
                 @can('consultar-inventario')<a class="sidebar-link @if(request()->routeIs('repairs.*')) active @endif" href="{{ route('repairs.index') }}"><i class="bi bi-tools"></i>Reparaciones</a>
                 <a class="sidebar-link @if(request()->routeIs('warehouses.*')) active @endif" href="{{ route('warehouses.index') }}"><i class="bi bi-building"></i>Bodega</a>@endcan
                 <a class="sidebar-link @if(request()->routeIs('help.*')) active @endif" href="{{ route('help.index') }}"><i class="bi bi-question-circle"></i>Ayuda</a>
