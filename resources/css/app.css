@@ -194,7 +194,7 @@ body.institutional-page { min-height: 100vh; color: var(--text); background: var
 .panol-table-wrap { position: relative; width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
 .panol-table { width: 100%; min-width: 800px; margin: 0; color: var(--text); vertical-align: middle; }
 .panol-table thead th { background: transparent; border-color: var(--line); letter-spacing: normal; text-transform: none; }
-.panol-catalog-card tbody td { padding-block: 13.225px; }
+.panol-catalog-card tbody td { padding-block: 13.725px; }
 .panol-table tbody tr:hover { background: var(--surface-hover); }
 .panol-material-name { display: block; color: var(--text); font-weight: 700; }
 .panol-subtle { display: block; margin-top: 3px; color: var(--muted); font-size: .75rem; }
