@@ -34,4 +34,9 @@ class PanolImport extends Model
     {
         return $this->belongsTo(User::class, 'creado_por');
     }
+
+    public function confirmer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'confirmado_por');
+    }
 }

@@ -306,17 +306,27 @@ class PanolCatalogImportTest extends TestCase
         $this->actingAs($this->actor)
             ->get(route('panoles.imports.show', [$this->panol, $import->uuid]))
             ->assertOk()
-            ->assertSee('Propuesta de cantidades')
-            ->assertSee('2 unidades')
+            ->assertSee('2 unidades agrupadas')
+            ->assertSee('Bodega 1')
+            ->assertSee('Origen:')
             ->assertSee('Sintetico · fila 2')
             ->assertSee('Sintetico · fila 3');
+
+        $this->assertSame('confirmed', app(CatalogImportService::class)->confirm($import, $this->actor)['status']);
+        $this->actingAs($this->actor)
+            ->get(route('panoles.imports.show', [$this->panol, $import->uuid]))
+            ->assertOk()
+            ->assertSee('Carga confirmada')
+            ->assertSee('Resultado confirmado y persistido')
+            ->assertDontSee('Confirmar carga inicial');
 
         $blocked = $this->preview(app(CatalogImportService::class), [$this->unitRow('', '', '', '')]);
         $this->assertSame('blocked', $blocked->estado);
         $this->actingAs($this->actor)
             ->get(route('panoles.imports.show', [$this->panol, $blocked->uuid]))
             ->assertOk()
-            ->assertSee('Bloqueado')
+            ->assertSee('Bloqueante')
+            ->assertSee('Confirmación no disponible')
             ->assertSee('Falta la ubicación física.');
     }
 

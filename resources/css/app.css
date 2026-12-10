@@ -268,6 +268,80 @@ body.institutional-page { min-height: 100vh; color: var(--text); background: var
     .panol-review-data { grid-template-columns: 1fr; }
 }
 
+/* Matriz de revisión de importaciones del Pañol. Mantiene el detalle operativo
+   cerrado hasta que se solicite y conserva el foco al abrir/cerrar cada fila. */
+.panol-review-page .panol-review-upload-flash { margin: 0 0 12px; }
+.panol-review-heading { align-items: center; }
+.panol-review-heading .btn { min-height: 44px; white-space: nowrap; }
+.panol-review-page .panol-toolbar { margin-top: 20px; margin-bottom: 10px; }
+.panol-review-page .panol-tabs { gap: 0; }
+.panol-review-page .panol-tabs a { font-weight: 650; }
+.panol-review-alert { padding: 10px 16px; margin: 10px 0; line-height: 1.4; }
+.panol-review-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 10px; }
+.panol-review-metric { min-width: 0; padding: 8px 14px; background: var(--surface-card); border: 1px solid var(--line); border-radius: 10px; }
+.panol-review-metric span, .panol-review-table-head small, .panol-review-context small, .panol-review-footer small { color: var(--muted); font-size: 12px; }
+.panol-review-metric strong { display: block; font-size: 20px; line-height: 1.3; }
+.panol-review-grid { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
+.panol-review-table { min-width: 0; overflow: hidden; }
+.panol-review-table-head { padding: 9px 16px; border-bottom: 1px solid var(--line); }
+.panol-review-table-head h2, .panol-review-context h2 { margin: 0; color: var(--text); font-size: 1rem; font-weight: 700; }
+.panol-review-table-head small { display: block; margin-top: 4px; }
+.panol-review-filterbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 16px; }
+.panol-review-filterbar .btn { min-height: 44px; padding: 8px 12px; font-size: 12px; }
+.panol-review-table-wrap { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+.panol-review-data-table { width: 100%; min-width: 620px; color: var(--text); }
+.panol-review-data-table thead th { color: var(--text); background: transparent; border-color: var(--line); font-size: 13px; letter-spacing: normal; text-transform: none; }
+.panol-review-data-table.table > :not(caption) > * > * { padding: 7px 14px; font-size: 13px; }
+.panol-review-data-table tbody tr:not(.panol-review-expanded) { height: 52px; }
+.panol-review-data-table tbody tr[data-review-result="Aceptada"] > td { padding-block: 4px; }
+.panol-review-data-table tbody tr:not(.panol-review-expanded) > * { vertical-align: middle; }
+.panol-review-data-table tbody tr[hidden] { display: none; }
+.panol-review-data-table td { overflow-wrap: anywhere; }
+.panol-review-data-table td strong { display: block; }
+.panol-review-location { display: block; color: var(--muted); font-size: 12px; }
+.panol-review-tag { display: inline-block; padding: 4px 7px; border-radius: 4px; color: var(--text); background: var(--surface-hover); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.panol-review-tag.is-blocked { color: #a3293d; background: #fde8eb; }
+.panol-review-tag.is-warning { color: #8c5c04; background: #fff4d7; }
+.panol-review-row-action { display: block; min-height: 44px !important; margin: 3px 0 0; padding: 4px 10px; font-size: 13px; }
+.panol-review-row-detail { display: inline-flex; min-height: 44px !important; align-items: center; padding: 0 4px; margin-left: 6px; font-size: 12px; white-space: nowrap; }
+.panol-review-expanded > td { padding: 0 !important; }
+.panol-review-expanded-content { padding: 14px 16px; background: var(--surface-raised); border-top: 1px solid var(--line); }
+.panol-review-expanded-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.panol-review-origin { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.panol-review-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; padding: 10px 12px; margin: 0 0 10px; background: var(--surface-card); border-radius: 6px; }
+.panol-review-fields > div { min-width: 0; }
+.panol-review-fields dt { color: var(--muted); font-size: 11px; font-weight: 750; text-transform: uppercase; }
+.panol-review-fields dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.panol-review-issue { margin: 6px 0 0; font-size: 13px; }
+.panol-review-issue.is-error { color: var(--danger, #dc3545); font-weight: 600; }
+.panol-review-issue.is-warning { color: #8c5c04; }
+.panol-review-candidates { padding: 8px 10px; margin-top: 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+.panol-review-candidates p { margin: 5px 0 0; }
+.panol-review-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.panol-review-actions form { display: inline-flex; }
+.panol-review-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 16px; border-top: 1px solid var(--line); }
+.panol-review-footer form, .panol-review-footer .btn { margin: 0; }
+.panol-review-footer .btn { min-height: 44px; }
+.panol-review-context { min-width: 0; padding: 16px; line-height: 1.5; }
+.panol-review-context p { margin: 12px 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.panol-review-context p strong { color: var(--text); }
+.panol-review-context h3 { margin: 12px 0 0; color: var(--text); font-size: 14px; font-weight: 700; }
+.panol-review-context hr { border-color: var(--line); opacity: 1; }
+.panol-review-download { display: inline-flex; min-height: 44px; align-items: center; margin-top: 4px; color: var(--accent-soft); font-size: 13px; }
+.panol-review-page.has-blockers .panol-review-alert { margin-bottom: 11px; }
+@media (max-width: 991.98px) {
+    .panol-review-grid { grid-template-columns: minmax(0, 1fr); }
+    .panol-review-context { order: -1; }
+}
+@media (max-width: 575.98px) {
+    .panol-review-heading { align-items: flex-start; }
+    .panol-review-heading .btn { align-self: flex-start; }
+    .panol-review-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .panol-review-footer { align-items: stretch; flex-direction: column; }
+    .panol-review-footer .btn { width: 100%; }
+    .panol-review-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Aplicación móvil de inventario físico. Se mantiene aislada de la interfaz de escritorio. */
 .mobile-inventory-body { min-height: 100vh; margin: 0; padding: 0 0 calc(78px + env(safe-area-inset-bottom)); color: #172033; background: #eef3f9; font-family: Inter, Aptos, Calibri, Arial, sans-serif; }
 .mobile-app-header { position: sticky; z-index: 1030; top: 0; min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(10px, env(safe-area-inset-top)) 16px 10px; color: #fff; background: #082a57; box-shadow: 0 3px 18px rgb(8 42 87 / 18%); }

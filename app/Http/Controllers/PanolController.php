@@ -163,7 +163,7 @@ class PanolController extends Controller
     public function showImport(Panol $panol, string $uuid): View
     {
         Gate::authorize('panol.consultar', $panol);
-        $import = $panol->imports()->where('uuid', $uuid)->with(['rows' => fn ($query) => $query->orderBy('fila')])->firstOrFail();
+        $import = $panol->imports()->where('uuid', $uuid)->with(['confirmer', 'rows' => fn ($query) => $query->orderBy('fila')])->firstOrFail();
         $assetIds = $import->rows->flatMap(fn (PanolImportRow $row) => $row->activos_candidatos_json ?? [])->unique()->values();
         $assets = $assetIds->isEmpty() ? collect() : Asset::query()->whereIn('id', $assetIds)->get(['id', 'activo_fijo', 'numero_serie', 'marca', 'modelo'])->keyBy('id');
 
