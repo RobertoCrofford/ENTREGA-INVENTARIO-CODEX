@@ -312,7 +312,6 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-review-data-table.table > :not(caption) > * > * { padding: 7px 14px; font-size: 13px; }
 .panol-review-data-table tbody tr:not(.panol-review-expanded) { height: 52px; }
 .panol-review-data-table tbody tr[data-review-result="Aceptada"] { height: 52.5px; }
-.panol-review-data-table tbody tr[data-review-result="Aceptada"] > td { padding-block: 3.75px; }
 .panol-review-data-table.is-ready tbody tr[data-review-result="Aceptada"] > td:first-child { padding-block: 3.75px; }
 .panol-review-data-table tbody tr:not(.panol-review-expanded) > * { vertical-align: middle; }
 .panol-review-data-table tbody tr[hidden] { display: none; }

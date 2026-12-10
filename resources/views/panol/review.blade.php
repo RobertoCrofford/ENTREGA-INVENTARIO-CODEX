@@ -188,7 +188,7 @@
                 </tbody></table>
             </div>
             <footer class="panol-review-footer">
-                <small>{{ $import->estado === 'confirmed' ? 'Resultado confirmado y persistido.' : ($isReady ? 'Lista para confirmar. Se revalidará el catálogo antes de guardar.' : 'Confirmación no disponible: quedan '.$pendingCount.' filas por revisar.') }}</small>
+                <small>{{ $import->estado === 'confirmed' ? 'Resultado confirmado y persistido.' : ($isReady ? 'Lista. Se requiere revalidar el catálogo.' : 'Confirmación no disponible: quedan '.$pendingCount.' filas por revisar.') }}</small>
                 @if($import->estado !== 'confirmed')
                     @can('panol.confirmar', $panol)<form method="POST" action="{{ route('panoles.imports.confirm', [$panol, $import->uuid]) }}">@csrf<button class="btn btn-primary" type="submit" @disabled(! $isReady)>Confirmar carga inicial</button></form>@endcan
                 @endif
@@ -212,7 +212,7 @@
                 <p><strong>{{ $item->kind === 'Coincidencia' ? 'Decisión' : 'Revisión' }} · fila {{ $item->number }}</strong><br>{{ $item->kind === 'Coincidencia' ? 'Pendiente de revisión manual.' : $item->summary }}</p>
             @empty
                 @foreach($resolvedRows as $item)
-                    <p><strong>Decisión{{ $import->rows->pluck('hoja')->unique()->count() > 1 ? ' · '.$item->row->hoja : '' }} · fila {{ $item->number }}</strong><br>Vincular activo institucional; no duplicar disponibilidad.</p>
+                    <p><strong>Decisión{{ $import->rows->pluck('hoja')->unique()->count() > 1 ? ' · '.$item->row->hoja : '' }} · fila {{ $item->number }}</strong><br>Activo resuelto: {{ $item->resolvedAsset->activo_fijo }}.<br>Sin disponibilidad duplicada; custodia pendiente.</p>
                 @endforeach
             @endforelse
             <small>{{ $import->estado === 'confirmed' ? 'Archivo de la carga confirmada' : 'Archivo en revisión' }}</small>
