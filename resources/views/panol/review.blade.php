@@ -212,7 +212,7 @@
                 <p><strong>{{ $item->kind === 'Coincidencia' ? 'Decisión' : 'Revisión' }} · fila {{ $item->number }}</strong><br>{{ $item->kind === 'Coincidencia' ? 'Pendiente de revisión manual.' : $item->summary }}</p>
             @empty
                 @foreach($resolvedRows as $item)
-                    <p><strong>Decisión{{ $import->rows->pluck('hoja')->unique()->count() > 1 ? ' · '.$item->row->hoja : '' }} · fila {{ $item->number }}</strong><br>Activo resuelto: {{ $item->resolvedAsset->activo_fijo }}.<br>Sin disponibilidad duplicada; custodia pendiente.</p>
+                    <p><strong>Decisión{{ $import->rows->pluck('hoja')->unique()->count() > 1 ? ' · '.$item->row->hoja : '' }} · fila {{ $item->number }}</strong><br><span class="d-none d-sm-inline">Vincular activo institucional; no duplicar disponibilidad.</span><span class="d-sm-none">Vincular {{ $item->resolvedAsset->activo_fijo }}.<br>Custodia pendiente.</span></p>
                 @endforeach
             @endforelse
             <small>{{ $import->estado === 'confirmed' ? 'Archivo de la carga confirmada' : 'Archivo en revisión' }}</small>

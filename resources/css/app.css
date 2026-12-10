@@ -358,7 +358,14 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
     .panol-review-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 575.98px) {
-    .panol-review-data-table.is-ready { table-layout: auto; }
+    .panol-review-data-table { table-layout: fixed; }
+    .panol-review-data-table col:nth-child(1) { width: 49.156px; }
+    .panol-review-data-table:not(.is-ready) col:nth-child(2) { width: 123.203px; }
+    .panol-review-data-table:not(.is-ready) col:nth-child(3) { width: 113.484px; }
+    .panol-review-data-table:not(.is-ready) col:nth-child(4) { width: 334.156px; }
+    .panol-review-data-table.is-ready col:nth-child(2) { width: 135.531px; }
+    .panol-review-data-table.is-ready col:nth-child(3) { width: 95.156px; }
+    .panol-review-data-table.is-ready col:nth-child(4) { width: 340.156px; }
     .panol-review-heading { align-items: flex-start; }
     .panol-review-heading .btn { align-self: flex-start; }
     .panol-review-summary { grid-template-columns: minmax(0, 1fr); }
