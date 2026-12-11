@@ -408,7 +408,8 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-summary > .panol-eyebrow { margin-bottom: 0; line-height: 16.5px; }
 .panol-circulation-summary h2 { margin: 0 0 14px; font-size: 1rem; }
 .panol-circulation-summary p { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
-.panol-circulation-grid[data-mode-panel="prestar"] .panol-circulation-summary dl { display: flow-root; margin: 0; }
+.panol-circulation-summary dl { margin: 0; }
+.panol-circulation-grid[data-mode-panel="prestar"] .panol-circulation-summary dl { display: flow-root; }
 .panol-circulation-summary dt { margin-top: 14px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .panol-circulation-summary dd { margin: 4px 0; text-align: left; font-weight: 700; }
 .panol-circulation-summary input { min-height: 44px; }
