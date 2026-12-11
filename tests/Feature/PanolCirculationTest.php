@@ -186,6 +186,70 @@ class PanolCirculationTest extends TestCase
         PanolMembership::query()->create(['panol_id' => $this->panol->id, 'user_id' => $catalogOnly->id, 'puede_consultar' => true]);
         $this->actingAs($catalogOnly)->get(route('panoles.circulation.index', $this->panol))->assertForbidden();
         $this->actingAs($catalogOnly)->postJson(route('panoles.circulation.students.lookup', $this->panol), ['rut' => '11.111.111-1'])->assertForbidden();
+        $this->actingAs($catalogOnly)->postJson(route('panoles.circulation.returns.lookup', $this->panol), ['rut' => '11.111.111-1'])->assertForbidden();
+    }
+
+    public function test_return_search_is_scoped_to_panol_and_does_not_echo_the_rut(): void
+    {
+        $student = $this->student('1.111.111-4');
+        $unit = $this->unit('00004567', 'SERIAL-RETURN-LOOKUP');
+        $loan = $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+            ['tipo' => 'unidad', 'id' => $unit->id],
+        ]);
+
+        $response = $this->actingAs($this->operator)->postJson(route('panoles.circulation.returns.lookup', $this->panol), ['rut' => '01.111.111-4']);
+
+        $response->assertOk()->assertJsonPath('found', true)->assertJsonPath('loans.0.id', $loan->id)
+            ->assertJsonPath('loans.0.items.0.codigo', '00004567')->assertJsonPath('loans.0.alumno', $student->nombre)
+            ->assertJsonMissingPath('loans.0.rut');
+        $this->assertStringNotContainsString('11.111.111-1', $response->getContent());
+        $other = Panol::query()->create(['slug' => 'panol-devolucion-ajeno', 'nombre' => 'Pañol ajeno', 'activo' => true, 'creado_por' => $this->operator->id]);
+        $this->assertNull($this->circulation->findStudent($other, '11.111.111-1'));
+    }
+
+    public function test_material_history_paginates_through_get_while_rut_search_stays_in_post(): void
+    {
+        $student = $this->student('11.111.111-1');
+        for ($index = 1; $index <= 21; $index++) {
+            $unit = $this->unit('HISTORY-'.str_pad((string) $index, 2, '0', STR_PAD_LEFT), 'HISTORY-SERIAL-'.$index);
+            $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+                ['tipo' => 'unidad', 'id' => $unit->id],
+            ]);
+        }
+
+        $search = $this->actingAs($this->operator)->post(route('panoles.circulation.history.material', $this->panol), [
+            'material' => 'Cable de red',
+        ]);
+
+        $search->assertRedirect(route('panoles.circulation.history', [$this->panol, 'material' => 'Cable de red']));
+        $pageTwo = $this->get(route('panoles.circulation.history', [$this->panol, 'material' => 'Cable de red', 'page' => 2]));
+        $pageTwo->assertOk()->assertSee('value="Cable de red"', false)->assertViewHas('loans', function ($loans): bool {
+            return $loans->total() === 21 && $loans->currentPage() === 2 && $loans->count() === 1;
+        });
+
+        $rutSearch = $this->post(route('panoles.circulation.history.student', $this->panol), ['rut' => '11.111.111-1']);
+        $rutSearch->assertRedirect(route('panoles.circulation.history', [$this->panol, 'alumno' => $student->id]));
+        $this->assertStringNotContainsString('11.111.111-1', $rutSearch->headers->get('Location'));
+    }
+
+    public function test_history_shows_return_condition_and_incident_resolution(): void
+    {
+        $student = $this->student('11.111.111-1');
+        $unit = $this->unit('HISTORY-RETURN-1', 'HISTORY-RETURN-SERIAL-1');
+        $loan = $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+            ['tipo' => 'unidad', 'id' => $unit->id],
+        ]);
+        $this->circulation->returnLoan($this->panol, $loan, $this->operator, (string) Str::uuid(), 'incidencia', 'Daño sintético en el soporte.');
+
+        $history = $this->actingAs($this->operator)->get(route('panoles.circulation.history', $this->panol));
+        $history->assertOk()->assertSee('Devuelto con incidencia')->assertSee('Pendiente de resolución.');
+        $incident = PanolIncident::query()->firstOrFail();
+        $this->circulation->resolveIncident($this->panol, $incident, $this->operator, 'Ajuste sintético; condición utilizable.', true);
+
+        $history = $this->get(route('panoles.circulation.history', $this->panol));
+        $history->assertOk()->assertSee('Incidencia resuelta; material liberado.')
+            ->assertSee('Ajuste sintético; condición utilizable.')
+            ->assertDontSee('11.111.111-1');
     }
 
     public function test_checkout_page_uses_shared_shell_for_authorized_operator(): void
@@ -195,7 +259,10 @@ class PanolCirculationTest extends TestCase
         $this->actingAs($this->operator)->get(route('panoles.circulation.index', $this->panol))
             ->assertOk()->assertSee('Mostrador')->assertSee('IDENTIFICAR')->assertSee('data-server-now', false)
             ->assertSee('inputmode="text"', false)->assertSee('data-code="00004567"', false)
-            ->assertSee('data-local-submit', false);
+            ->assertSee('data-local-submit', false)->assertSee('data-return-search-student', false);
+
+        $this->actingAs($this->operator)->get(route('panoles.circulation.index', [$this->panol, 'modo' => 'devolver']))
+            ->assertOk()->assertSee('data-initial-mode="devolver"', false)->assertSee('Código, serial o material');
     }
 
     private function student(string $rut): PanolStudent

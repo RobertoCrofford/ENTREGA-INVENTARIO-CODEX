@@ -3,27 +3,26 @@
 @section('title', 'Mostrador · Pañol · Inventario Institucional')
 
 @section('content')
-<section class="panol-page panol-circulation-page" data-server-now="{{ $serverNow }}">
+<section class="panol-page panol-circulation-page" data-server-now="{{ $serverNow }}" data-initial-mode="{{ $activeMode }}">
     <nav class="panol-breadcrumb" aria-label="Ruta de navegación"><ol><li><a href="{{ route('dashboard') }}">Inventario</a></li><li><a href="{{ route('panoles.index') }}">Pañol</a></li><li aria-current="page">Mostrador</li></ol></nav>
     <header class="panol-heading"><div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Mostrador</h1><p>Registra préstamos y devoluciones por alumno y material.</p></div><div class="panol-heading-actions"><a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Historial</a><a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a></div></header>
     <div class="panol-toolbar"><nav class="panol-tabs" aria-label="Secciones de Pañol"><a href="{{ route('panoles.catalog', $panol) }}">Catálogo</a><a href="{{ route('panoles.imports.index', $panol) }}">Carga inicial</a><a href="{{ route('panoles.circulation.index', $panol) }}" aria-current="page">Mostrador</a></nav></div>
-    <nav class="panol-operation-modes" aria-label="Tipo de operación"><a href="#student-title" aria-current="page"><i class="bi bi-arrow-up-right-square-fill" aria-hidden="true"></i>Prestar</a><a href="#loans-title"><i class="bi bi-arrow-down-left-square-fill" aria-hidden="true"></i>Devolver</a></nav>
+    <nav class="panol-operation-modes" aria-label="Tipo de operación"><button type="button" data-circulation-mode="prestar" aria-pressed="{{ $activeMode === 'prestar' ? 'true' : 'false' }}"><i class="bi bi-arrow-up-right-square-fill" aria-hidden="true"></i>Prestar</button><button type="button" data-circulation-mode="devolver" aria-pressed="{{ $activeMode === 'devolver' ? 'true' : 'false' }}"><i class="bi bi-arrow-down-left-square-fill" aria-hidden="true"></i>Devolver</button></nav>
     @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
 
-    <div class="panol-circulation-grid">
+    <div class="panol-circulation-grid" data-mode-panel="prestar">
         <div class="panol-circulation-workflow">
             <section class="panol-card panol-circulation-card" aria-labelledby="student-title">
                 <header class="panol-card-header"><div><span class="panol-eyebrow">IDENTIFICAR</span><h2 id="student-title">Alumno</h2></div><span class="panol-circulation-meta">Por RUT</span></header>
                 <form class="panol-student-lookup" method="POST" action="{{ route('panoles.circulation.students.lookup', $panol) }}" data-local-submit data-lookup-url="{{ route('panoles.circulation.students.lookup', $panol) }}" data-register-url="{{ route('panoles.circulation.students.store', $panol) }}">
                     @csrf
-                    <label class="form-label" for="student-rut">RUT del alumno</label>
-                    <div class="panol-inline-fields"><input class="form-control" id="student-rut" name="rut" inputmode="text" autocomplete="off" maxlength="20" placeholder="12.345.678-9" required><button class="btn btn-outline-primary" type="submit">Buscar alumno</button></div>
+                    <div class="panol-inline-fields"><div><label class="form-label" for="student-rut">RUT del alumno</label><input class="form-control" id="student-rut" name="rut" inputmode="text" autocomplete="off" maxlength="20" placeholder="12.345.678-9" required></div><button class="btn btn-outline-primary" type="submit">Buscar alumno</button></div>
                     <p class="panol-subtle">Escanea o escribe el RUT y presiona Enter.</p>
                     <div class="panol-student-result" data-student-result role="status" aria-live="polite"></div>
                     <div class="panol-student-register" data-student-register hidden>
                         <p>No hay un alumno registrado con ese RUT en este pañol.</p>
-                        <label class="form-label" for="student-name">Nombre completo</label><div class="panol-inline-fields"><input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name"><button class="btn btn-outline-primary" type="button" data-register-student>Registrar alumno</button></div>
+                        <div class="panol-inline-fields"><div><label class="form-label" for="student-name">Nombre completo</label><input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name"></div><button class="btn btn-outline-primary" type="button" data-register-student>Registrar alumno</button></div>
                     </div>
                     <input type="hidden" name="alumno_id" data-student-id>
                 </form>
@@ -31,8 +30,8 @@
 
             <section class="panol-card panol-circulation-card" aria-labelledby="material-title">
                 <header class="panol-card-header"><div><span class="panol-eyebrow">SELECCIONAR</span><h2 id="material-title">Material</h2></div><span class="panol-circulation-meta">Disponible para préstamo</span></header>
-                <form class="panol-material-search" data-local-submit data-material-search><label class="form-label" for="material-query">Código del material</label><div class="panol-inline-fields"><input class="form-control" id="material-query" type="search" autocomplete="off" placeholder="Escanea o escribe el código"><button class="btn btn-outline-primary" type="submit">Agregar material</button></div><p class="panol-subtle">Enter procesa solo el campo activo. La confirmación es independiente.</p></form>
-                <div class="visually-hidden" data-material-feedback role="status" aria-live="polite"></div>
+                <form class="panol-material-search" data-local-submit data-material-search><div class="panol-inline-fields"><div><label class="form-label" for="material-query">Código del material</label><input class="form-control" id="material-query" type="search" autocomplete="off" placeholder="Escanea o escribe el código"></div><button class="btn btn-outline-primary" type="submit">Agregar material</button></div><p class="panol-subtle">Enter procesa solo el campo activo. La confirmación es independiente.</p></form>
+                <div class="panol-operation-feedback" data-material-feedback role="status" aria-live="polite"></div>
                 <form id="checkout-form" method="POST" action="{{ route('panoles.circulation.loans.store', $panol) }}" class="panol-checkout-form">
                     @csrf
                     <input type="hidden" name="alumno_id" value="" data-checkout-student-id><input type="hidden" name="idempotency_key" value="{{ $idempotencyKey }}"><input type="hidden" name="items[0][id]" value="" data-selected-item-id><input type="hidden" name="items[0][cantidad]" value="1" data-selected-quantity>
@@ -53,18 +52,51 @@
                             </label>
                         @endforeach
                     </div>
-                    <div class="panol-selected-material" data-selected-material hidden role="status"><strong data-selected-name></strong><span data-selected-detail></span><span class="panol-status" data-selected-count></span><button type="button" class="btn btn-link" data-change-material>Cambiar</button></div>
+                    <button class="btn btn-outline-primary panol-add-selected" type="button" data-add-selected hidden>Agregar cantidad</button>
+                    <div class="panol-selected-material" data-selected-material hidden role="status"><strong data-selected-name></strong><span data-selected-detail></span><span class="panol-status" data-selected-count></span><span data-selected-quantity-wrap hidden><label class="visually-hidden" for="selected-stock-quantity">Cantidad a entregar</label><input class="form-control" type="number" id="selected-stock-quantity" min="1" value="1" data-selected-stock-quantity></span><button type="button" class="btn btn-link" data-change-material>Cambiar</button></div>
                 </form>
             </section>
         </div>
 
         <aside class="panol-card panol-circulation-summary" aria-label="Resumen de la operación" data-operation-summary>
             <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Prestar</h2><dl><div><dt>Alumno</dt><dd data-summary-student>Selecciona un alumno.</dd></div><div><dt>Material seleccionado</dt><dd data-summary-material>Selecciona una unidad o cantidad disponible.</dd></div><div><dt>Devolver hasta</dt><dd data-summary-due>Sin definir</dd></div></dl>
-            <label class="form-label" for="due-display">Fecha y hora local de devolución (DD-MM-AAAA HH:mm)</label><input class="form-control" type="text" id="due-display" value="{{ $defaultDue }}" form="checkout-form" inputmode="text" autocomplete="off" placeholder="10-12-2026 18:00" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}" aria-describedby="due-help" required><input type="hidden" id="due-at" name="vence_at" form="checkout-form"><small id="due-help">Hora local de Santiago · formato 24 horas</small><hr><p class="panol-subtle">Revisa los datos antes de confirmar.</p><button class="btn btn-primary panol-circulation-confirm" type="submit" form="checkout-form" disabled data-confirm-loan>Confirmar préstamo</button>
+            <div class="panol-circulation-due"><label class="form-label" for="due-display">Fecha y hora local de devolución (DD-MM-AAAA HH:mm)</label><input class="form-control" type="text" id="due-display" value="{{ $defaultDue }}" form="checkout-form" inputmode="text" autocomplete="off" placeholder="10-12-2026 18:00" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}" aria-describedby="due-help" required><input type="hidden" id="due-at" name="vence_at" form="checkout-form"><small id="due-help">Hora local de Santiago · formato 24 horas</small></div><hr><p class="panol-subtle">Revisa los datos antes de confirmar.</p><button class="btn btn-primary panol-circulation-confirm" type="submit" form="checkout-form" disabled data-confirm-loan>Confirmar préstamo</button>
         </aside>
     </div>
 
-    <section class="panol-card panol-circulation-loans" aria-labelledby="loans-title"><div class="panol-card-header"><div><span class="panol-eyebrow">Seguimiento</span><h2 id="loans-title">Préstamos abiertos</h2></div><a href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a></div>
+    <div class="panol-circulation-grid" data-mode-panel="devolver" hidden>
+        <div class="panol-circulation-workflow">
+            <section class="panol-card panol-circulation-card" aria-labelledby="return-title">
+                <header class="panol-card-header"><div><span class="panol-eyebrow">RECIBIR</span><h2 id="return-title">Busca el préstamo</h2></div><span class="panol-circulation-meta">Por RUT o material</span></header>
+                <form class="panol-return-search" data-local-submit data-return-search-student data-lookup-url="{{ route('panoles.circulation.returns.lookup', $panol) }}">
+                    @csrf
+                    <div class="panol-inline-fields"><div><label class="form-label" for="return-rut">RUT del alumno</label><input class="form-control" id="return-rut" name="rut" inputmode="text" autocomplete="off" maxlength="20" placeholder="12.345.678-9"></div><button class="btn btn-outline-primary" type="submit">Buscar préstamos</button></div>
+                </form>
+                <form class="panol-return-search" data-local-submit data-return-search-code data-lookup-url="{{ route('panoles.circulation.returns.lookup', $panol) }}">
+                    @csrf
+                    <div class="panol-inline-fields"><div><label class="form-label" for="return-code">Código, serial o material</label><input class="form-control" id="return-code" name="codigo" type="search" autocomplete="off" placeholder="Escanea o escribe el material"></div><button class="btn btn-outline-primary" type="submit">Buscar préstamo</button></div>
+                    <p class="panol-subtle">Enter busca solo el campo activo. La devolución se confirma por separado.</p>
+                </form>
+                <div class="panol-operation-feedback" data-return-feedback role="status" aria-live="polite"></div>
+                <div class="panol-return-results" data-return-results role="group" aria-label="Préstamos encontrados" hidden></div>
+            </section>
+        </div>
+        <aside class="panol-card panol-circulation-summary" aria-label="Resumen de la devolución" data-return-summary>
+            <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Devolver</h2>
+            <dl><div><dt>Alumno</dt><dd data-return-student>Selecciona un préstamo.</dd></div><div><dt>Material pendiente</dt><dd data-return-material>Sin seleccionar</dd></div><div><dt>Devolución acordada</dt><dd data-return-due>Sin seleccionar</dd></div><div><dt>Estado</dt><dd data-return-status>Pendiente</dd></div></dl>
+            <form class="panol-return-confirm" method="POST" action="#" data-return-form>
+                @csrf
+                <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                <label class="form-label" for="return-condition">Condición al recibir</label>
+                <select class="form-select" id="return-condition" name="condicion" disabled><option value="utilizable">Íntegra y utilizable</option><option value="incidencia">Con incidencia</option></select>
+                <div data-return-incident hidden><label class="form-label" for="return-detail">Detalle de la incidencia</label><input class="form-control" id="return-detail" name="detalle" maxlength="500" placeholder="Describe el daño observado" disabled></div>
+                <p class="panol-subtle" data-return-condition-note>Una devolución con incidencia retiene la disponibilidad hasta su revisión.</p>
+                <button class="btn btn-primary panol-circulation-confirm" type="submit" disabled data-confirm-return>Registrar devolución</button>
+            </form>
+        </aside>
+    </div>
+
+    <section class="panol-card panol-circulation-loans" aria-labelledby="loans-title" data-open-loan-list><div class="panol-card-header"><div><span class="panol-eyebrow">Seguimiento</span><h2 id="loans-title">Préstamos abiertos</h2></div><button type="button" class="btn btn-link" data-open-return-mode>Ir a devolver</button><a href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a></div>
         @forelse($openLoans as $loan)
             @php($dueLocal = \Carbon\CarbonImmutable::createFromFormat('Y-m-d H:i:s', $loan->vence_at, 'UTC')->setTimezone('America/Santiago'))
             @php($loanOverdue = $dueLocal->lessThanOrEqualTo(\Carbon\CarbonImmutable::parse($serverNow)->setTimezone('America/Santiago')))
@@ -128,9 +160,23 @@
         result.classList.toggle('is-warning', Boolean(data.overdue));
         registerPanel.hidden = true;
         summaryStudent.textContent = selectedStudent.name;
-        confirm.disabled = Boolean(data.overdue) || !root.querySelector('[data-material-options] input:checked');
         materialSearch.querySelectorAll('input, button').forEach((control) => { control.disabled = Boolean(data.overdue); });
-        materialQuery.focus();
+        if (data.overdue) {
+            const action = document.createElement('button');
+            action.type = 'button';
+            action.className = 'btn btn-outline-primary panol-overdue-return';
+            action.textContent = 'Ir a devolver';
+            action.addEventListener('click', () => {
+                const returnForm = root.querySelector('[data-return-search-student]');
+                returnForm.querySelector('[name="rut"]').value = rut.value;
+                root.querySelector('[data-circulation-mode="devolver"]').click();
+                returnForm.requestSubmit();
+            });
+            result.append(action);
+        } else {
+            materialQuery.focus();
+        }
+        updateSelection();
     };
     rut.addEventListener('input', () => {
         if (rut.value !== requestedRut) {
@@ -164,16 +210,25 @@
     lookup.querySelector('#student-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
     const options = [...root.querySelectorAll('[data-material-option]')];
     const selectedMaterialCard = root.querySelector('[data-selected-material]');
+    const selectedQuantityWrap = root.querySelector('[data-selected-quantity-wrap]');
+    const selectedStockQuantity = root.querySelector('[data-selected-stock-quantity]');
+    const addSelected = root.querySelector('[data-add-selected]');
     let materialCommitted = false;
     const updateSelection = () => {
         const chosen = root.querySelector('[data-material-options] input:checked');
         const due = root.querySelector('#due-display');
         const selectedQuantity = root.querySelector('[data-selected-quantity]');
         const selectedId = root.querySelector('[data-selected-item-id]');
-        selectedId.value = materialCommitted ? (chosen?.dataset.id || '') : '';
-        selectedQuantity.value = chosen?.dataset.kind === 'saldo' ? (chosen.closest('[data-material-option]').querySelector('[data-quantity]').value || '1') : '1';
-        confirm.disabled = !selectedStudent || !materialCommitted || Boolean(result.classList.contains('is-warning'));
-        const quantity = Number(selectedQuantity.value || 1);
+        const stock = chosen?.dataset.kind === 'saldo';
+        const stockInput = stock ? chosen.closest('[data-material-option]').querySelector('[data-quantity]') : null;
+        const quantity = Number(stock ? (materialCommitted ? selectedStockQuantity.value : stockInput.value) : 1);
+        const quantityValid = Number.isInteger(quantity) && quantity >= 1 && (!stockInput || quantity <= Number(stockInput.max));
+        selectedQuantity.value = quantityValid ? String(quantity) : '';
+        selectedId.value = materialCommitted && quantityValid ? (chosen?.dataset.id || '') : '';
+        confirm.disabled = !selectedStudent || !materialCommitted || !quantityValid || Boolean(result.classList.contains('is-warning'));
+        addSelected.hidden = !chosen || materialCommitted || !stock;
+        selectedQuantityWrap.hidden = !materialCommitted || !stock;
+        if (stock && materialCommitted) selectedStockQuantity.max = stockInput.max;
         const quantityLabel = `${quantity} ${quantity === 1 ? 'unidad' : 'unidades'}`;
         root.querySelector('[data-summary-material]').textContent = materialCommitted && chosen ? `${chosen.dataset.label} · ${quantityLabel}` : 'Selecciona una unidad o cantidad disponible.';
         root.querySelector('[data-summary-due]').textContent = due.value ? due.value.replace(' ', ' · ') + ' (hora local)' : 'Sin definir';
@@ -187,6 +242,18 @@
     const commitMaterial = () => {
         const chosen = root.querySelector('[data-material-options] input:checked');
         if (!chosen) return;
+        if (chosen.dataset.kind === 'saldo') {
+            const quantity = chosen.closest('[data-material-option]').querySelector('[data-quantity]');
+            const amount = Number(quantity.value);
+            if (!Number.isInteger(amount) || amount < 1 || amount > Number(quantity.max)) {
+                quantity.setCustomValidity('Ingresa una cantidad disponible para préstamo.');
+                quantity.reportValidity();
+                quantity.focus();
+                return;
+            }
+            selectedStockQuantity.value = String(amount);
+            selectedStockQuantity.max = quantity.max;
+        }
         materialCommitted = true;
         selectedMaterialCard.hidden = false;
         root.querySelector('[data-material-options]').hidden = true;
@@ -222,9 +289,8 @@
         const firstVisible = options.find(option => !option.hidden);
         if (firstVisible) {
             if (matching.length === 1) {
-                firstVisible.querySelector('input[type="radio"]').checked = true;
-                updateSelection();
                 if (firstVisible.dataset.code && firstVisible.dataset.code === term) {
+                    firstVisible.querySelector('input[type="radio"]').checked = true;
                     commitMaterial();
                 } else {
                     firstVisible.querySelector('input[type="radio"]').focus();
@@ -236,10 +302,17 @@
             materialQuery.focus();
         }
     });
-    root.querySelector('[data-material-options]').addEventListener('change', () => {
-        if (!materialCommitted) commitMaterial();
-        else updateSelection();
+    root.querySelector('[data-material-options]').addEventListener('change', (event) => {
+        if (event.target.matches('input[type="radio"]')) {
+            if (event.target.dataset.kind === 'saldo') {
+                addSelected.hidden = false;
+                addSelected.focus();
+            } else {
+                commitMaterial();
+            }
+        }
     });
+    addSelected.addEventListener('click', commitMaterial);
     root.querySelector('[data-change-material]').addEventListener('click', () => {
         materialCommitted = false;
         selectedMaterialCard.hidden = true;
@@ -254,6 +327,7 @@
     });
     root.querySelector('#due-display').addEventListener('change', updateSelection);
     root.querySelectorAll('[data-quantity]').forEach(input => input.addEventListener('change', updateSelection));
+    selectedStockQuantity.addEventListener('input', updateSelection);
     root.querySelector('#due-display').addEventListener('input', () => root.querySelector('#due-display').setCustomValidity(''));
     root.querySelector('#checkout-form').addEventListener('submit', (event) => {
         const input = root.querySelector('#due-display');
@@ -276,6 +350,167 @@
     });
     root.querySelector('#checkout-form').addEventListener('keydown', event => { if (event.key === 'Enter' && event.target.tagName !== 'BUTTON') event.preventDefault(); });
     updateSelection();
+})();
+</script>
+<script>
+(() => {
+    const root = document.querySelector('.panol-circulation-page');
+    if (!root) return;
+    const buttons = [...root.querySelectorAll('[data-circulation-mode]')];
+    const panels = [...root.querySelectorAll('[data-mode-panel]')];
+    const switchMode = (mode, focusSelector = null) => {
+        const active = mode === 'devolver' ? 'devolver' : 'prestar';
+        panels.forEach((panel) => { panel.hidden = panel.dataset.modePanel !== active; });
+        buttons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.circulationMode === active)));
+        const url = new URL(window.location.href);
+        url.searchParams.set('modo', active);
+        window.history.replaceState(null, '', url);
+        if (focusSelector) root.querySelector(focusSelector)?.focus();
+    };
+    buttons.forEach((button) => button.addEventListener('click', () => {
+        switchMode(button.dataset.circulationMode, button.dataset.circulationMode === 'devolver' ? '#return-rut' : '#student-rut');
+    }));
+    root.querySelector('[data-open-return-mode]')?.addEventListener('click', () => switchMode('devolver', '#return-rut'));
+    switchMode(root.dataset.initialMode || 'prestar');
+
+    const studentForm = root.querySelector('[data-return-search-student]');
+    const codeForm = root.querySelector('[data-return-search-code]');
+    const results = root.querySelector('[data-return-results]');
+    const feedback = root.querySelector('[data-return-feedback]');
+    const returnForm = root.querySelector('[data-return-form]');
+    const condition = root.querySelector('#return-condition');
+    const detail = root.querySelector('#return-detail');
+    const confirm = root.querySelector('[data-confirm-return]');
+    let searchSequence = 0;
+    let selectedLoan = null;
+
+    const clearSelection = () => {
+        selectedLoan = null;
+        returnForm.action = '#';
+        returnForm.querySelector('[name="idempotency_key"]').value = '';
+        root.querySelector('[data-return-student]').textContent = 'Selecciona un préstamo.';
+        root.querySelector('[data-return-material]').textContent = 'Sin seleccionar';
+        root.querySelector('[data-return-due]').textContent = 'Sin seleccionar';
+        root.querySelector('[data-return-status]').textContent = 'Pendiente';
+        condition.disabled = true;
+        detail.disabled = true;
+        detail.required = false;
+        detail.value = '';
+        confirm.disabled = true;
+    };
+    const newUuid = () => {
+        if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 15) | 64;
+        bytes[8] = (bytes[8] & 63) | 128;
+        const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+        return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
+    };
+    const itemSummary = (items) => items.map((item) => item.material + ' · ' + item.cantidad + (item.cantidad === 1 ? ' unidad' : ' unidades') + ' · ' + item.ubicacion + (item.codigo ? ' · ' + item.codigo : '')).join(' / ');
+    const chooseLoan = (loan) => {
+        selectedLoan = loan;
+        returnForm.action = loan.return_url;
+        returnForm.querySelector('[name="idempotency_key"]').value = newUuid();
+        root.querySelector('[data-return-student]').textContent = loan.alumno;
+        root.querySelector('[data-return-material]').textContent = itemSummary(loan.items);
+        root.querySelector('[data-return-due]').textContent = loan.vence_at;
+        root.querySelector('[data-return-status]').textContent = loan.vencido ? 'Vencido · devolución permitida' : 'Abierto';
+        condition.disabled = false;
+        confirm.disabled = false;
+        results.hidden = true;
+        feedback.textContent = 'Préstamo seleccionado. Revisa condición y material antes de registrar.';
+        condition.dispatchEvent(new Event('change'));
+        condition.focus();
+    };
+    const showLoans = (loans) => {
+        results.replaceChildren();
+        if (!loans.length) {
+            results.hidden = true;
+            feedback.textContent = 'No encontramos préstamos abiertos con material pendiente.';
+            return;
+        }
+        loans.forEach((loan) => {
+            const article = document.createElement('article');
+            article.className = 'panol-return-option';
+            const content = document.createElement('div');
+            const name = document.createElement('strong');
+            name.textContent = loan.alumno;
+            const material = document.createElement('small');
+            material.textContent = itemSummary(loan.items);
+            const due = document.createElement('small');
+            due.textContent = 'Devolución ' + loan.vence_at + (loan.vencido ? ' · Vencido' : ' · Pendiente');
+            const choose = document.createElement('button');
+            choose.type = 'button';
+            choose.className = 'btn btn-outline-primary';
+            choose.textContent = 'Seleccionar préstamo';
+            choose.setAttribute('aria-label', 'Seleccionar préstamo de ' + loan.alumno);
+            choose.addEventListener('click', () => chooseLoan(loan));
+            content.append(name, material, due);
+            article.append(content, choose);
+            results.append(article);
+        });
+        results.hidden = false;
+        feedback.textContent = loans.length + (loans.length === 1 ? ' préstamo encontrado.' : ' préstamos encontrados.');
+        results.querySelector('button')?.focus();
+    };
+    const bindSearch = (form, field) => {
+        const input = form.querySelector('[name="' + field + '"]');
+        input.addEventListener('input', () => {
+            searchSequence++;
+            clearSelection();
+            results.hidden = true;
+            feedback.textContent = '';
+        });
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const value = input.value.trim();
+            if (!value) { input.focus(); return; }
+            const sequence = ++searchSequence;
+            clearSelection();
+            results.hidden = true;
+            feedback.textContent = 'Buscando préstamos…';
+            try {
+                const response = await fetch(form.dataset.lookupUrl, {
+                    method: 'POST',
+                    headers: {'Accept': 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': form.querySelector('[name="_token"]').value},
+                    body: JSON.stringify({[field]: value}),
+                });
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message || 'No fue posible buscar el préstamo.');
+                if (sequence !== searchSequence || input.value.trim() !== value) return;
+                showLoans(data.loans || []);
+            } catch (error) {
+                if (sequence === searchSequence && input.value.trim() === value) {
+                    feedback.textContent = error.message;
+                    input.focus();
+                }
+            }
+        });
+    };
+    bindSearch(studentForm, 'rut');
+    bindSearch(codeForm, 'codigo');
+    condition.addEventListener('change', () => {
+        const hasIncident = condition.value === 'incidencia';
+        root.querySelector('[data-return-incident]').hidden = !hasIncident;
+        detail.disabled = !hasIncident || !selectedLoan;
+        detail.required = hasIncident && Boolean(selectedLoan);
+        detail.setAttribute('aria-required', String(detail.required));
+        root.querySelector('[data-return-condition-note]').textContent = hasIncident
+            ? 'La devolución queda fuera de disponibilidad hasta revisión autorizada.'
+            : 'Confirma que el material se recibe íntegro y utilizable.';
+    });
+    returnForm.addEventListener('submit', (event) => {
+        if (!selectedLoan) {
+            event.preventDefault();
+            studentForm.querySelector('[name="rut"]').focus();
+            return;
+        }
+        if (condition.value === 'incidencia' && !detail.value.trim()) {
+            event.preventDefault();
+            detail.focus();
+        }
+    });
 })();
 </script>
 @endpush

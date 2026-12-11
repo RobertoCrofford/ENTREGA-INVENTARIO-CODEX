@@ -67,6 +67,7 @@ Route::middleware(['auth', 'active'])->group(function () {
             Route::get('/', [PanolController::class, 'catalog'])->name('catalog');
             Route::get('/mostrador', [PanolCirculationController::class, 'index'])->name('circulation.index');
             Route::post('/alumnos/buscar', [PanolCirculationController::class, 'lookupStudent'])->name('circulation.students.lookup');
+            Route::post('/devoluciones/buscar', [PanolCirculationController::class, 'lookupOpenLoans'])->name('circulation.returns.lookup');
             Route::post('/alumnos', [PanolCirculationController::class, 'registerStudent'])->name('circulation.students.store');
             Route::post('/prestamos', [PanolCirculationController::class, 'checkout'])->name('circulation.loans.store');
             Route::get('/historial', [PanolCirculationController::class, 'history'])->name('circulation.history');

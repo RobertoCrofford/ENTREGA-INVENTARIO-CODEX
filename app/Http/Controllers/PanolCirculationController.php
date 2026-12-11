@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Panol;
 use App\Models\PanolIncident;
 use App\Models\PanolLoan;
+use App\Models\PanolLoanItem;
 use App\Models\PanolStock;
 use App\Models\PanolStudent;
 use App\Models\PanolUnit;
 use App\Services\Panol\CirculationService;
+use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -45,8 +47,9 @@ class PanolCirculationController extends Controller
         $defaultDue = $circulation->now()->addDay()->setTime(18, 0)->format('d-m-Y H:i');
         $idempotencyKey = (string) Str::uuid();
         $serverNow = $circulation->now()->format('Y-m-d\TH:i:sP');
+        $activeMode = $request->query('modo') === 'devolver' ? 'devolver' : 'prestar';
 
-        return view('panol.circulation', compact('panol', 'units', 'stocks', 'openLoans', 'incidents', 'locations', 'defaultDue', 'idempotencyKey', 'serverNow', 'canOperate', 'canResolveIncidents'));
+        return view('panol.circulation', compact('panol', 'units', 'stocks', 'openLoans', 'incidents', 'locations', 'defaultDue', 'idempotencyKey', 'serverNow', 'activeMode', 'canOperate', 'canResolveIncidents'));
     }
 
     public function lookupStudent(Request $request, Panol $panol, CirculationService $circulation): JsonResponse
@@ -65,6 +68,67 @@ class PanolCirculationController extends Controller
             ->where('vence_at', '<=', $circulation->now()->utc()->format('Y-m-d H:i:s'))->whereHas('items', fn ($query) => $query->whereColumn('devuelta', '<', 'cantidad'))->exists();
 
         return response()->json(['found' => true, 'student' => ['id' => $student->id, 'name' => $student->nombre, 'rut' => $student->rut_cifrado], 'overdue' => $overdue]);
+    }
+
+    public function lookupOpenLoans(Request $request, Panol $panol, CirculationService $circulation): JsonResponse
+    {
+        Gate::authorize('panol.operar_prestamos', $panol);
+        $data = $request->validate([
+            'rut' => ['nullable', 'required_without:codigo', 'string', 'max:20'],
+            'codigo' => ['nullable', 'required_without:rut', 'string', 'max:120'],
+        ]);
+        $rut = trim((string) ($data['rut'] ?? ''));
+        $code = trim((string) ($data['codigo'] ?? ''));
+        if (($rut === '') === ($code === '')) {
+            return response()->json(['message' => 'Busca por RUT del alumno o por código/material.'], 422);
+        }
+
+        $query = PanolLoan::query()->where('panol_id', $panol->id)->where('estado', 'open')
+            ->whereHas('items', fn ($items) => $items->whereColumn('devuelta', '<', 'cantidad'));
+        if ($rut !== '') {
+            try {
+                $student = $circulation->findStudent($panol, $rut);
+            } catch (DomainException) {
+                return response()->json(['message' => 'Ingresa un RUT válido para este pañol.'], 422);
+            }
+            if (! $student) {
+                return response()->json(['found' => false, 'loans' => []]);
+            }
+            $query->where('alumno_id', $student->id);
+        } else {
+            $term = mb_strtolower($code);
+            $query->whereHas('items', function ($items) use ($term): void {
+                $items->whereColumn('devuelta', '<', 'cantidad')
+                    ->where(function ($match) use ($term): void {
+                        $match->whereRaw('LOWER(COALESCE(codigo_snapshot, \'\')) LIKE ?', ['%'.$term.'%'])
+                            ->orWhereRaw('LOWER(COALESCE(serial_snapshot, \'\')) LIKE ?', ['%'.$term.'%'])
+                            ->orWhereRaw('LOWER(material_snapshot) LIKE ?', ['%'.$term.'%']);
+                    });
+            });
+        }
+
+        $nowUtc = $circulation->now()->utc();
+        $loans = $query->with(['student', 'items'])->orderBy('vence_at')->limit(30)->get()->map(function (PanolLoan $loan) use ($nowUtc, $panol): array {
+            $due = CarbonImmutable::createFromFormat('Y-m-d H:i:s', $loan->vence_at, 'UTC')->setTimezone('America/Santiago');
+            $items = $loan->items->filter(fn (PanolLoanItem $item) => $item->devuelta < $item->cantidad)->values()->map(fn (PanolLoanItem $item): array => [
+                'material' => $item->material_snapshot,
+                'ubicacion' => $item->ubicacion_snapshot,
+                'codigo' => $item->codigo_snapshot,
+                'serial' => $item->serial_snapshot,
+                'cantidad' => $item->cantidad - $item->devuelta,
+            ])->all();
+
+            return [
+                'id' => $loan->id,
+                'alumno' => $loan->student->nombre,
+                'vence_at' => $due->format('d-m-Y · H:i'),
+                'vencido' => $due->utc()->lessThanOrEqualTo($nowUtc),
+                'items' => $items,
+                'return_url' => route('panoles.circulation.returns.store', [$panol, $loan]),
+            ];
+        });
+
+        return response()->json(['found' => $loans->isNotEmpty(), 'loans' => $loans]);
     }
 
     public function registerStudent(Request $request, Panol $panol, CirculationService $circulation): JsonResponse|RedirectResponse
@@ -106,10 +170,14 @@ class PanolCirculationController extends Controller
             : redirect()->route('panoles.circulation.index', $panol)->with('success', 'Préstamo registrado. Entrega el material indicado al alumno.');
     }
 
-    public function history(Request $request, Panol $panol, ?string $materialTerm = null): View
+    public function history(Request $request, Panol $panol): View
     {
         Gate::authorize('panol.operar_prestamos', $panol);
+        $filters = $request->validate(['material' => ['nullable', 'string', 'max:120']]);
+        $materialTerm = isset($filters['material']) ? trim($filters['material']) : null;
+        $materialTerm = $materialTerm === '' ? null : $materialTerm;
         $query = PanolLoan::query()->where('panol_id', $panol->id)->with(['student', 'items.unit.material', 'items.stock.material']);
+        $query->with('items.incidents');
         if ($request->filled('alumno')) {
             $query->where('alumno_id', (int) $request->input('alumno'));
         }
@@ -129,12 +197,12 @@ class PanolCirculationController extends Controller
         return view('panol.circulation-history', compact('panol', 'loans', 'materialTerm'));
     }
 
-    public function historyByMaterial(Request $request, Panol $panol): View
+    public function historyByMaterial(Request $request, Panol $panol): RedirectResponse
     {
         Gate::authorize('panol.operar_prestamos', $panol);
         $data = $request->validate(['material' => ['required', 'string', 'max:120']]);
 
-        return $this->history($request, $panol, $data['material']);
+        return redirect()->route('panoles.circulation.history', [$panol, 'material' => trim($data['material'])]);
     }
 
     public function historyByRut(Request $request, Panol $panol, CirculationService $circulation): RedirectResponse
