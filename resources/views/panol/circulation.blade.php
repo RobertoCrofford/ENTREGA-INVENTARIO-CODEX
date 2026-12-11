@@ -17,20 +17,31 @@
                 <header class="panol-card-header"><div><span class="panol-eyebrow">IDENTIFICAR</span><h2 id="student-title">Alumno</h2></div><span class="panol-circulation-meta">Por RUT</span></header>
                 <form class="panol-student-lookup" method="POST" action="{{ route('panoles.circulation.students.lookup', $panol) }}" data-local-submit data-lookup-url="{{ route('panoles.circulation.students.lookup', $panol) }}" data-register-url="{{ route('panoles.circulation.students.store', $panol) }}">
                     @csrf
-                    <div class="panol-inline-fields"><div><label class="form-label" for="student-rut">RUT del alumno</label><input class="form-control" id="student-rut" name="rut" inputmode="text" autocomplete="off" maxlength="20" placeholder="12.345.678-9" required></div><button class="btn btn-outline-primary" type="submit">Buscar alumno</button></div>
-                    <p class="panol-subtle">Escanea o escribe el RUT y presiona Enter.</p>
-                    <div class="panol-student-result" data-student-result role="status" aria-live="polite"></div>
-                    <div class="panol-student-register" data-student-register hidden>
-                        <p>No hay un alumno registrado con ese RUT en este pañol.</p>
-                        <div class="panol-inline-fields"><div><label class="form-label" for="student-name">Nombre completo</label><input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name"></div><button class="btn btn-outline-primary" type="button" data-register-student>Registrar alumno</button></div>
-                    </div>
+                    <div class="panol-inline-fields"><div><label class="form-label" for="student-rut">RUT del alumno</label><input class="form-control" id="student-rut" name="rut" inputmode="text" autocomplete="off" maxlength="20" placeholder="12.345.678-9" aria-describedby="student-rut-help" required></div><button class="btn btn-outline-primary" type="submit">Buscar alumno</button></div>
                     <input type="hidden" name="alumno_id" data-student-id>
                 </form>
+                <p id="student-rut-help" class="panol-subtle panol-circulation-help">Escanea o escribe el RUT y presiona Enter.</p>
+                <div class="panol-student-result" data-student-result hidden role="group" aria-label="Alumno seleccionado">
+                    <div><strong data-student-name></strong><small data-student-rut></small></div>
+                    <button class="btn btn-link" type="button" data-change-student>Cambiar</button>
+                </div>
+                <div class="visually-hidden" data-student-feedback role="status" aria-live="polite"></div>
+                <div class="alert alert-danger panol-operation-alert" data-student-alert role="alert" hidden></div>
+                <div class="panol-overdue-alert" data-overdue-alert role="alert" hidden>
+                    <strong>Préstamo nuevo bloqueado por atraso</strong>
+                    <p>Vencía el <span data-overdue-due></span>. Puedes recibir la devolución o consultar el historial.</p>
+                    <div class="panol-overdue-actions"><button class="btn btn-outline-primary" type="button" data-overdue-return>Ir a devolver</button><a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a></div>
+                </div>
+                <div class="panol-student-register" data-student-register hidden>
+                    <p>No hay un alumno registrado con ese RUT en este pañol.</p>
+                    <div class="panol-inline-fields"><div><label class="form-label" for="student-name">Nombre completo</label><input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name"></div><button class="btn btn-outline-primary" type="button" data-register-student>Registrar alumno</button></div>
+                </div>
             </section>
 
             <section class="panol-card panol-circulation-card" aria-labelledby="material-title">
                 <header class="panol-card-header"><div><span class="panol-eyebrow">SELECCIONAR</span><h2 id="material-title">Material</h2></div><span class="panol-circulation-meta">Disponible para préstamo</span></header>
-                <form class="panol-material-search" data-local-submit data-material-search><div class="panol-inline-fields"><div><label class="form-label" for="material-query">Código del material</label><input class="form-control" id="material-query" type="search" autocomplete="off" placeholder="Escanea o escribe el código"></div><button class="btn btn-outline-primary" type="submit">Agregar material</button></div><p class="panol-subtle">Enter procesa solo el campo activo. La confirmación es independiente.</p></form>
+                <form class="panol-material-search" data-local-submit data-material-search><div class="panol-inline-fields"><div><label class="form-label" for="material-query">Código del material</label><input class="form-control" id="material-query" type="search" autocomplete="off" placeholder="Escanea o escribe el código" aria-describedby="material-query-help"></div><button class="btn btn-outline-primary" type="submit">Agregar material</button></div></form>
+                <p id="material-query-help" class="panol-subtle panol-circulation-help">Enter procesa solo el campo activo. La confirmación es independiente.</p>
                 <div class="visually-hidden" data-material-feedback role="status" aria-live="polite"></div>
                 <div class="alert alert-danger panol-operation-alert" data-material-alert role="alert" hidden></div>
                 <form id="checkout-form" method="POST" action="{{ route('panoles.circulation.loans.store', $panol) }}" class="panol-checkout-form">
@@ -54,13 +65,13 @@
                         @endforeach
                     </div>
                     <button class="btn btn-outline-primary panol-add-selected" type="button" data-add-selected hidden>Agregar cantidad</button>
-                    <div class="panol-selected-material" data-selected-material hidden role="status"><strong data-selected-name></strong><span data-selected-detail></span><span class="panol-status" data-selected-count></span><span data-selected-quantity-wrap hidden><label class="visually-hidden" for="selected-stock-quantity">Cantidad a entregar</label><input class="form-control" type="number" id="selected-stock-quantity" min="1" value="1" data-selected-stock-quantity></span><button type="button" class="btn btn-link" data-change-material>Cambiar</button></div>
+                    <div class="panol-selected-material" data-selected-material hidden role="group" aria-label="Material seleccionado"><strong data-selected-name></strong><small data-selected-detail></small><span class="visually-hidden" data-selected-count></span><span data-selected-quantity-wrap hidden><label class="visually-hidden" for="selected-stock-quantity">Cantidad a entregar</label><input class="form-control" type="number" id="selected-stock-quantity" min="1" value="1" data-selected-stock-quantity></span><button type="button" class="btn btn-link" data-change-material>Cambiar</button></div>
                 </form>
             </section>
         </div>
 
         <aside class="panol-card panol-circulation-summary" aria-label="Resumen de la operación" data-operation-summary>
-            <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Prestar</h2><dl><div><dt>Alumno</dt><dd data-summary-student>Selecciona un alumno.</dd></div><div><dt>Material seleccionado</dt><dd data-summary-material>Selecciona una unidad o cantidad disponible.</dd></div><div><dt>Devolver hasta</dt><dd data-summary-due>Sin definir</dd></div></dl>
+            <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Prestar</h2><dl><dt>Alumno</dt><dd data-summary-student>Selecciona un alumno.</dd><dt>Material seleccionado</dt><dd data-summary-material>Selecciona una unidad o cantidad disponible.</dd><dt>Devolver hasta</dt><dd data-summary-due>Sin definir</dd></dl>
             <div class="panol-circulation-due"><label class="form-label" for="due-display">Fecha y hora local de devolución (DD-MM-AAAA HH:mm)</label><input class="form-control" type="text" id="due-display" value="{{ $defaultDue }}" form="checkout-form" inputmode="text" autocomplete="off" placeholder="10-12-2026 18:00" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}" aria-describedby="due-help" required><input type="hidden" id="due-at" name="vence_at" form="checkout-form"><small id="due-help">Hora local de Santiago · formato 24 horas</small></div><hr><p class="panol-subtle">Revisa los datos antes de confirmar.</p><button class="btn btn-primary panol-circulation-confirm" type="submit" form="checkout-form" disabled data-confirm-loan>Confirmar préstamo</button>
         </aside>
     </div>
@@ -74,7 +85,7 @@
                     <div class="panol-inline-fields"><div><label class="form-label" for="return-rut">RUT del alumno</label><input class="form-control" id="return-rut" name="rut" inputmode="text" autocomplete="off" maxlength="20" placeholder="12.345.678-9"></div><button class="btn btn-outline-primary" type="submit">Buscar préstamos</button></div>
                 </form>
                 <div class="alert alert-danger panol-operation-alert" data-return-student-alert role="alert" hidden></div>
-                <div class="panol-student-result" data-return-student-result role="status" aria-live="polite" hidden><strong data-return-student-name></strong><small data-return-student-meta></small><button class="btn btn-link" type="button" data-return-change-student>Cambiar</button></div>
+                <div class="panol-student-result" data-return-student-result hidden role="group" aria-label="Alumno identificado para devolución"><div><strong data-return-student-name></strong><small data-return-student-meta></small></div><button class="btn btn-link" type="button" data-return-change-student>Cambiar</button></div>
             </section>
             <section class="panol-card panol-circulation-card" aria-labelledby="return-material-title">
                 <header class="panol-card-header"><div><span class="panol-eyebrow">SELECCIONAR</span><h2 id="return-material-title">Préstamo</h2></div><span class="panol-circulation-meta">Material pendiente de devolución</span></header>
@@ -135,8 +146,14 @@
     const lookup = root?.querySelector('.panol-student-lookup');
     if (!lookup) return;
     const rut = lookup.querySelector('[name="rut"]');
-    const registerPanel = lookup.querySelector('[data-student-register]');
-    const result = lookup.querySelector('[data-student-result]');
+    const registerPanel = root.querySelector('[data-student-register]');
+    const result = root.querySelector('[data-student-result]');
+    const studentName = root.querySelector('[data-student-name]');
+    const studentRut = root.querySelector('[data-student-rut]');
+    const studentFeedback = root.querySelector('[data-student-feedback]');
+    const studentAlert = root.querySelector('[data-student-alert]');
+    const overdueAlert = root.querySelector('[data-overdue-alert]');
+    const overdueDue = root.querySelector('[data-overdue-due]');
     const studentId = lookup.querySelector('[data-student-id]');
     const checkoutStudent = root.querySelector('[data-checkout-student-id]');
     const confirm = root.querySelector('[data-confirm-loan]');
@@ -145,11 +162,26 @@
     const materialQuery = root.querySelector('#material-query');
     const materialFeedback = root.querySelector('[data-material-feedback]');
     const materialAlert = root.querySelector('[data-material-alert]');
+    root.querySelector('[data-overdue-return]').addEventListener('click', () => {
+        const returnForm = root.querySelector('[data-return-search-student]');
+        returnForm.querySelector('[name="rut"]').value = rut.value;
+        root.querySelector('[data-circulation-mode="devolver"]').click();
+        returnForm.requestSubmit();
+    });
     let selectedStudent = null;
     let requestSequence = 0;
     let requestedRut = '';
     const invalidateStudent = () => {
         selectedStudent = null;
+        result.classList.remove('is-confirmed');
+        result.hidden = true;
+        studentName.textContent = '';
+        studentRut.textContent = '';
+        studentFeedback.textContent = '';
+        studentAlert.hidden = true;
+        studentAlert.textContent = '';
+        overdueAlert.hidden = true;
+        overdueDue.textContent = '';
         studentId.value = '';
         checkoutStudent.value = '';
         confirm.disabled = true;
@@ -162,47 +194,50 @@
         if (!response.ok) throw new Error(data.message || 'No fue posible completar la acción.');
         return data;
     };
+    const showStudentAlert = (message) => {
+        studentAlert.textContent = message;
+        studentAlert.hidden = !message;
+    };
     const setStudent = (data) => {
         selectedStudent = data.student;
         studentId.value = selectedStudent.id;
         checkoutStudent.value = selectedStudent.id;
-        result.innerHTML = '';
-        const name = document.createElement('strong'); name.textContent = selectedStudent.name;
         const normalizedRut = selectedStudent.rut || '';
         const body = normalizedRut.slice(0, -1);
         const formattedRut = body ? `${body.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${normalizedRut.slice(-1)}` : normalizedRut;
-        const identifier = document.createElement('small');
-        identifier.textContent = data.overdue
-            ? 'RUT ' + formattedRut + ' · Préstamo vencido el ' + data.overdue_due + '.'
-            : 'RUT ' + formattedRut;
-        result.append(name, identifier);
-        result.classList.toggle('is-warning', Boolean(data.overdue));
+        result.hidden = false;
+        studentName.textContent = selectedStudent.name;
+        studentRut.textContent = 'RUT ' + formattedRut;
+        studentFeedback.textContent = data.overdue
+            ? 'Alumno identificado con un préstamo vencido pendiente.'
+            : 'Alumno identificado.';
+        studentAlert.hidden = true;
+        result.classList.add('is-confirmed');
         registerPanel.hidden = true;
         summaryStudent.textContent = selectedStudent.name;
         materialSearch.querySelectorAll('input, button').forEach((control) => { control.disabled = Boolean(data.overdue); });
         if (data.overdue) {
-            const action = document.createElement('button');
-            action.type = 'button';
-            action.className = 'btn btn-outline-primary panol-overdue-return';
-            action.textContent = 'Ir a devolver';
-            action.addEventListener('click', () => {
-                const returnForm = root.querySelector('[data-return-search-student]');
-                returnForm.querySelector('[name="rut"]').value = rut.value;
-                root.querySelector('[data-circulation-mode="devolver"]').click();
-                returnForm.requestSubmit();
-            });
-            result.append(action);
+            overdueDue.textContent = data.overdue_due.replace(' · ', ' a las ');
+            overdueAlert.hidden = false;
         } else {
             materialQuery.focus();
         }
         updateSelection();
     };
+    root.querySelector('[data-change-student]').addEventListener('click', () => {
+        requestSequence++;
+        requestedRut = '';
+        rut.value = '';
+        registerPanel.hidden = true;
+        invalidateStudent();
+        rut.focus();
+    });
     rut.addEventListener('input', () => {
         if (rut.value !== requestedRut) {
             requestSequence++;
             invalidateStudent();
             registerPanel.hidden = true;
-            result.textContent = 'Busca de nuevo para confirmar que el alumno corresponde al RUT ingresado.';
+            showStudentAlert('Busca de nuevo para confirmar que el alumno corresponde al RUT ingresado.');
             result.classList.remove('is-warning');
         }
     });
@@ -216,17 +251,17 @@
             const data = await request(lookup.dataset.lookupUrl, {rut: rut.value});
             if (thisRequest !== requestSequence || requestedRut !== rut.value) return;
             if (data.found) setStudent(data);
-            else { selectedStudent = null; checkoutStudent.value = ''; result.textContent = 'No encontramos este alumno en el padrón del pañol.'; registerPanel.hidden = false; registerPanel.querySelector('[name="nombre"]').focus(); }
-        } catch (error) { if (thisRequest === requestSequence && requestedRut === rut.value) { result.textContent = error.message; registerPanel.hidden = true; rut.focus(); } }
+            else { selectedStudent = null; checkoutStudent.value = ''; showStudentAlert('No encontramos este alumno en el padrón del pañol.'); registerPanel.hidden = false; registerPanel.querySelector('[name="nombre"]').focus(); }
+        } catch (error) { if (thisRequest === requestSequence && requestedRut === rut.value) { showStudentAlert(error.message); registerPanel.hidden = true; rut.focus(); } }
     });
-    lookup.querySelector('[data-register-student]').addEventListener('click', async () => {
+    root.querySelector('[data-register-student]').addEventListener('click', async () => {
         const thisRequest = ++requestSequence;
         const submittedRut = rut.value;
         invalidateStudent();
         try { const data = await request(lookup.dataset.registerUrl, {rut: submittedRut, nombre: registerPanel.querySelector('[name="nombre"]').value}); if (thisRequest === requestSequence && submittedRut === rut.value) setStudent(data); }
-        catch (error) { if (thisRequest === requestSequence && submittedRut === rut.value) { result.textContent = error.message; rut.focus(); } }
+        catch (error) { if (thisRequest === requestSequence && submittedRut === rut.value) { showStudentAlert(error.message); rut.focus(); } }
     });
-    lookup.querySelector('#student-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
+    root.querySelector('#student-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
     const options = [...root.querySelectorAll('[data-material-option]')];
     const selectedMaterialCard = root.querySelector('[data-selected-material]');
     const selectedQuantityWrap = root.querySelector('[data-selected-quantity-wrap]');
@@ -400,7 +435,7 @@
     buttons.forEach((button) => button.addEventListener('click', () => {
         switchMode(button.dataset.circulationMode, button.dataset.circulationMode === 'devolver' ? '#return-rut' : '#student-rut');
     }));
-    root.querySelector('[data-open-return-mode]')?.addEventListener('click', () => switchMode('devolver', '#return-rut'));
+    root.querySelectorAll('[data-open-return-mode]').forEach((button) => button.addEventListener('click', () => switchMode('devolver', '#return-rut')));
     switchMode(root.dataset.initialMode || 'prestar');
 
     const studentForm = root.querySelector('[data-return-search-student]');

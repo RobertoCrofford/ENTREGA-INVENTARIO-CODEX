@@ -263,7 +263,9 @@ class PanolCirculationTest extends TestCase
         $this->actingAs($this->operator)->get(route('panoles.circulation.index', $this->panol))
             ->assertOk()->assertSee('Mostrador')->assertSee('IDENTIFICAR')->assertSee('data-server-now', false)
             ->assertSee('inputmode="text"', false)->assertSee('data-code="00004567"', false)
-            ->assertSee('data-local-submit', false)->assertSee('data-return-search-student', false);
+            ->assertSee('data-local-submit', false)->assertSee('data-return-search-student', false)
+            ->assertSee('data-change-student', false)->assertSee('aria-label="Alumno seleccionado"', false)
+            ->assertSee('data-selected-material', false)->assertSee('<details', false);
 
         $this->actingAs($this->operator)->get(route('panoles.circulation.index', [$this->panol, 'modo' => 'devolver']))
             ->assertOk()->assertSee('data-initial-mode="devolver"', false)->assertSee('Código, serial o material');

@@ -357,7 +357,8 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .panol-circulation-page .panol-toolbar { margin: 14px 0 12px; border-bottom: 0; }
 .panol-circulation-page .panol-tabs { gap: 16px; }
-.panol-circulation-page .panol-tabs a { padding: 0; }
+.panol-circulation-page .panol-tabs a { padding: 0; font-weight: 400; }
+.panol-circulation-page .panol-tabs a[aria-current="page"] { font-weight: 700; }
 .panol-circulation-grid { display: grid; grid-template-columns: minmax(0, 790px) minmax(0, 330px); justify-content: space-between; gap: 16px; align-items: start; }
 .panol-circulation-workflow { display: grid; gap: 14px; min-width: 0; }
 .panol-circulation-card, .panol-circulation-summary, .panol-circulation-loans, .panol-circulation-incidents, .panol-history-list { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-card); }
@@ -371,14 +372,18 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-inline-fields > div { flex: 1; min-width: 0; }
 .panol-inline-fields .form-control { min-width: 0; }
 .panol-circulation-page .form-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; }
+.panol-circulation-page .form-control, .panol-circulation-page .form-select { height: 44px; min-height: 44px; padding-block: 0; border-radius: 7px; }
 .panol-circulation-page .btn, .panol-history-page .btn { min-height: 44px; }
-.panol-student-lookup .panol-subtle { display: block; margin-top: 6px; }
-.panol-student-result { min-height: 72px; padding: 12px 14px; margin-top: 12px; color: var(--text); background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; font-size: 14px; font-weight: 650; }
+.panol-circulation-page .btn:not(.btn-link) { padding-inline: 14px; border-radius: 8px; }
+.panol-circulation-help { margin: 0 0 16px; font-size: 12px; line-height: 1.45; }
+.panol-student-result { display: flex; min-height: 72px; padding: 11px 14px; margin-top: 12px; color: var(--text); background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; font-size: 16px; font-weight: 650; line-height: 24px; justify-content: space-between; align-items: center; gap: 12px; }
+.panol-student-result[hidden] { display: none; }
+.panol-student-result.is-confirmed { margin-top: 28px; }
 .panol-student-result:empty { display: none; }
 .panol-student-result.is-warning { padding: 10px 12px; border-left: 3px solid #c46b14; background: var(--surface-raised); }
 .panol-student-register { padding: 12px; margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-raised); }
 .panol-student-register p { margin: 0 0 8px; }
-.panol-material-search { margin-bottom: 10px; }
+.panol-material-search { margin-bottom: 0; }
 .panol-material-options { display: grid; max-height: 346px; overflow-y: auto; padding: 0 18px; }
 .panol-material-option { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-width: 0; padding: 10px 4px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .panol-material-option[hidden] { display: none; }
@@ -391,14 +396,14 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-due { padding: 12px 18px 6px; }
 .panol-circulation-confirm { min-height: 44px !important; margin: 0; }
 .panol-circulation-summary { position: sticky; top: 86px; padding: 16px 20px; }
+.panol-circulation-summary > .panol-eyebrow { margin-bottom: 0; line-height: 16.5px; }
 .panol-circulation-summary h2 { margin: 0 0 14px; font-size: 1rem; }
-.panol-circulation-summary p { color: var(--muted); overflow-wrap: anywhere; }
-.panol-circulation-summary dl { display: grid; gap: 0; margin: 0; }
-.panol-circulation-summary dl div { display: block; }
-.panol-circulation-summary dt { margin-top: 14px; color: var(--muted); font-size: 12px; }
-.panol-circulation-summary dd { margin: 4px 0 0; text-align: left; font-weight: 700; }
+.panol-circulation-summary p { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.panol-circulation-summary dl { margin: 0; }
+.panol-circulation-summary dt { margin-top: 20px; color: var(--muted); font-size: 12px; }
+.panol-circulation-summary dd { margin: 4px 0 10px; text-align: left; font-weight: 700; }
 .panol-circulation-summary input { min-height: 44px; }
-.panol-circulation-summary small { display: block; margin-top: 6px; color: var(--muted); }
+.panol-circulation-summary small { color: var(--muted); font-size: 12px; line-height: 1.45; }
 .panol-circulation-summary .panol-circulation-confirm { width: 100%; margin: 0; }
 .panol-circulation-summary hr { margin: 16px 0; border: 0; border-top: 1px solid var(--line); opacity: 1; }
 .panol-circulation-due { margin-top: 14px; padding: 0; }
@@ -408,7 +413,7 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-operation-modes button i { margin-right: 8px; color: var(--accent-soft); font-size: .9rem; }
 .panol-operation-modes button[aria-pressed="true"] { color: var(--accent-soft); border-color: var(--accent-soft); }
 .panol-student-result strong, .panol-student-result small { display: block; }
-.panol-student-result small { color: var(--muted); font-weight: 400; }
+.panol-student-result small { margin-top: 3px; color: var(--muted); font-size: 14px; font-weight: 400; line-height: 21px; }
 .panol-material-option:has(input:checked) { background: var(--surface-raised); box-shadow: inset 3px 0 var(--accent-soft); }
 .panol-circulation-loans, .panol-circulation-incidents, .panol-history-list { margin-top: 16px; }
 .panol-loan-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line); }
@@ -423,14 +428,15 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-history-filters form { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-card); }
 .panol-history-filters .form-label { display: block; }
 .panol-circulation-page .btn-outline-primary { --bs-btn-color: #e0edff; --bs-btn-border-color: #7891b0; --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #244970; --bs-btn-hover-border-color: #a7c9ef; }
-.panol-circulation-page .panol-student-lookup .btn, .panol-circulation-page .panol-material-search .btn { min-width: 142px; white-space: nowrap; }
-.panol-circulation-page .panol-material-search .panol-subtle { margin: 6px 0 0; }
-.panol-selected-material { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 10px; align-items: center; padding: 12px 0 0; margin: 12px 0 0; background: transparent; border: 0; border-radius: 0; }
-.panol-selected-material strong, .panol-selected-material span { min-width: 0; overflow-wrap: anywhere; }
-.panol-selected-material > span:not(.panol-status) { color: var(--muted); grid-column: 1; }
-.panol-selected-material .panol-status { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
-.panol-selected-material .btn { grid-column: 3; grid-row: 1 / span 2; min-width: 60px; }
-.panol-selected-material [data-selected-quantity-wrap]:not([hidden]) { display: flex; grid-column: 1; align-items: center; gap: 8px; }
+.panol-circulation-page .panol-student-lookup .btn, .panol-circulation-page .panol-material-search .btn { white-space: nowrap; }
+.panol-circulation-page .panol-student-result .btn-link, .panol-circulation-page .panol-selected-material .btn-link { color: var(--accent-soft); }
+.panol-circulation-page .panol-student-result .btn-link:hover, .panol-circulation-page .panol-selected-material .btn-link:hover { color: var(--text); }
+.panol-selected-material { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 10px; align-items: center; padding: 12px 0 0; margin: 0; background: transparent; border: 0; border-radius: 0; }
+.panol-selected-material strong, .panol-selected-material span, .panol-selected-material small { min-width: 0; overflow-wrap: anywhere; }
+.panol-selected-material > strong { grid-column: 1; grid-row: 1; }
+.panol-selected-material [data-selected-detail] { margin-top: 4px; color: var(--muted); grid-column: 1; grid-row: 2; font-size: 14px; line-height: 21px; }
+.panol-selected-material .btn { grid-column: 2; grid-row: 1 / span 2; min-width: 60px; }
+.panol-selected-material [data-selected-quantity-wrap]:not([hidden]) { display: flex; grid-column: 1; grid-row: 3; align-items: center; gap: 8px; }
 .panol-selected-material [data-selected-stock-quantity] { width: 84px; min-height: 44px; }
 .panol-add-selected { margin-top: 10px; }
 .panol-operation-feedback:empty { display: none; }
@@ -455,6 +461,10 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-disclosure-body { padding-bottom: 8px; }
 .panol-circulation-disclosure-body > .btn { margin: 8px 18px 0; }
 .panol-overdue-return { margin-top: 8px; }
+.panol-overdue-alert { padding: 12px 14px; margin-top: 12px; color: #fff; background: #4d3a17; border: 1px solid #f2c14e; border-left-width: 4px; border-radius: 7px; line-height: 1.42; }
+.panol-overdue-alert > strong { display: block; }
+.panol-overdue-alert p { margin: 3px 0 8px; }
+.panol-overdue-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 html[data-theme="blue"] .panol-circulation-page h1 { color: #fff; }
 @media (max-width: 991.98px) { .panol-circulation-grid { grid-template-columns: minmax(0, 1fr); } .panol-circulation-summary { position: static; } }
 @media (max-width: 575.98px) {
@@ -469,8 +479,7 @@ html[data-theme="blue"] .panol-circulation-page h1 { color: #fff; }
     .panol-material-option { grid-template-columns: 22px minmax(0, 1fr); }
     .panol-material-option > .panol-status, .panol-stock-quantity { grid-column: 2; justify-self: start; }
     .panol-selected-material { grid-template-columns: minmax(0, 1fr) auto; }
-    .panol-selected-material .panol-status { grid-column: 2; grid-row: 1; }
-    .panol-selected-material .btn { grid-column: 2; grid-row: 2; justify-self: end; }
+    .panol-selected-material .btn { justify-self: end; }
     .panol-circulation-due { padding-inline: 14px; }
     .panol-circulation-confirm { width: calc(100% - 28px); margin-inline: 14px; }
     .panol-loan-row { align-items: stretch; flex-direction: column; padding: 14px; }
