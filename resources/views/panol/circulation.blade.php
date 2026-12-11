@@ -8,29 +8,27 @@
     <header class="panol-heading">
         <div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Mostrador</h1><p>Registra préstamos y devoluciones por alumno y material.</p></div>
         <div class="panol-heading-actions">
+            <details class="panol-card panol-circulation-followup" data-circulation-followup>
+                <summary class="btn btn-outline-primary panol-circulation-followup-summary" aria-label="Seguimiento de préstamos e incidencias" title="Seguimiento"><i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">Seguimiento</span></summary>
+                <div class="panol-circulation-followup-body" role="region" aria-label="Préstamos abiertos e incidencias">
+                    <section class="panol-circulation-loans" aria-labelledby="loans-title" data-open-loan-list>
+                        <h3 id="loans-title">Préstamos abiertos · {{ $openLoans->count() }}</h3>
+                        @forelse($openLoans as $loan)
+                            @php($dueLocal = \Carbon\CarbonImmutable::createFromFormat('Y-m-d H:i:s', $loan->getRawOriginal('vence_at'), 'UTC')->setTimezone('America/Santiago'))
+                            @php($loanOverdue = $dueLocal->lessThanOrEqualTo(\Carbon\CarbonImmutable::parse($serverNow)->setTimezone('America/Santiago')))
+                            <article class="panol-loan-row"><div><strong>{{ $loan->student->nombre }}</strong><span>{{ $loan->items->map(fn($item) => $item->tipo === 'unidad' ? ($item->unit?->material?->categoria ?? 'Unidad') : ($item->stock?->material?->categoria ?? 'Material').' · '.$item->cantidad.' unidades')->join(' · ') }}</span><small>Devolución {{ $dueLocal->format('d-m-Y H:i') }} · {{ $loanOverdue ? 'Vencido' : 'Pendiente' }}</small></div></article>
+                        @empty <div class="panol-empty">No hay préstamos abiertos.</div>@endforelse
+                        <a class="btn btn-link" href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a>
+                    </section>
+                    @if($canResolveIncidents)<section class="panol-circulation-incidents" aria-labelledby="incidents-title">
+                        <h3 id="incidents-title">Incidencias por resolver · {{ $incidents->count() }}</h3>
+                        @forelse($incidents as $incident)<article class="panol-loan-row"><div><strong>{{ $incident->item->loan->student->nombre }} · {{ $incident->item->material_snapshot }}</strong><span>{{ $incident->detalle }}</span></div><form method="POST" action="{{ route('panoles.circulation.incidents.resolve', [$panol, $incident]) }}">@csrf<label class="visually-hidden" for="resolve-{{ $incident->id }}">Resolución</label><input class="form-control" id="resolve-{{ $incident->id }}" name="resolucion" maxlength="500" placeholder="Acción verificada" required><label><input type="checkbox" name="confirma_utilizable" value="1" required> Confirmo que está utilizable</label><button class="btn btn-outline-primary" type="submit">Liberar material</button></form></article>
+                        @empty <div class="panol-empty">No hay incidencias pendientes.</div>@endforelse
+                    </section>@endif
+                </div>
+            </details>
             <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Historial</a>
-            <div class="panol-heading-followup-actions">
-                <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a>
-                <details class="panol-card panol-circulation-followup" data-circulation-followup>
-                    <summary class="btn btn-outline-primary panol-circulation-followup-summary" aria-label="Seguimiento de préstamos e incidencias" title="Seguimiento"><i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">Seguimiento</span></summary>
-                    <div class="panol-circulation-followup-body" role="region" aria-label="Préstamos abiertos e incidencias">
-                        <section class="panol-circulation-loans" aria-labelledby="loans-title" data-open-loan-list>
-                            <h3 id="loans-title">Préstamos abiertos · {{ $openLoans->count() }}</h3>
-                            @forelse($openLoans as $loan)
-                                @php($dueLocal = \Carbon\CarbonImmutable::createFromFormat('Y-m-d H:i:s', $loan->getRawOriginal('vence_at'), 'UTC')->setTimezone('America/Santiago'))
-                                @php($loanOverdue = $dueLocal->lessThanOrEqualTo(\Carbon\CarbonImmutable::parse($serverNow)->setTimezone('America/Santiago')))
-                                <article class="panol-loan-row"><div><strong>{{ $loan->student->nombre }}</strong><span>{{ $loan->items->map(fn($item) => $item->tipo === 'unidad' ? ($item->unit?->material?->categoria ?? 'Unidad') : ($item->stock?->material?->categoria ?? 'Material').' · '.$item->cantidad.' unidades')->join(' · ') }}</span><small>Devolución {{ $dueLocal->format('d-m-Y H:i') }} · {{ $loanOverdue ? 'Vencido' : 'Pendiente' }}</small></div></article>
-                            @empty <div class="panol-empty">No hay préstamos abiertos.</div>@endforelse
-                            <a class="btn btn-link" href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a>
-                        </section>
-                        @if($canResolveIncidents)<section class="panol-circulation-incidents" aria-labelledby="incidents-title">
-                            <h3 id="incidents-title">Incidencias por resolver · {{ $incidents->count() }}</h3>
-                            @forelse($incidents as $incident)<article class="panol-loan-row"><div><strong>{{ $incident->item->loan->student->nombre }} · {{ $incident->item->material_snapshot }}</strong><span>{{ $incident->detalle }}</span></div><form method="POST" action="{{ route('panoles.circulation.incidents.resolve', [$panol, $incident]) }}">@csrf<label class="visually-hidden" for="resolve-{{ $incident->id }}">Resolución</label><input class="form-control" id="resolve-{{ $incident->id }}" name="resolucion" maxlength="500" placeholder="Acción verificada" required><label><input type="checkbox" name="confirma_utilizable" value="1" required> Confirmo que está utilizable</label><button class="btn btn-outline-primary" type="submit">Liberar material</button></form></article>
-                            @empty <div class="panol-empty">No hay incidencias pendientes.</div>@endforelse
-                        </section>@endif
-                    </div>
-                </details>
-            </div>
+            <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a>
         </div>
     </header>
     <div class="panol-toolbar"><nav class="panol-tabs" aria-label="Secciones de Pañol"><a href="{{ route('panoles.catalog', $panol) }}">Catálogo</a><a href="{{ route('panoles.imports.index', $panol) }}">Carga inicial</a><a href="{{ route('panoles.circulation.index', $panol) }}" aria-current="page">Mostrador</a></nav></div>
