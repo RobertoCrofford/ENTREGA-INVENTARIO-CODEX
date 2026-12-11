@@ -13,7 +13,7 @@
     </nav>
     <div class="panol-heading">
         <div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Catálogo de Pañol</h1><p>Consulta materiales y cantidades por ubicación física.</p></div>
-        @can('panol.importar', $panol)<a class="btn btn-primary" href="{{ route('panoles.imports.index', $panol) }}"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>Cargar Excel</a>@endcan
+        <div class="panol-heading-actions">@can('panol.operar_prestamos', $panol)<a class="btn btn-outline-primary" href="{{ route('panoles.circulation.index', $panol) }}">Mostrador</a>@endcan @can('panol.importar', $panol)<a class="btn btn-primary" href="{{ route('panoles.imports.index', $panol) }}"><i class="bi bi-cloud-arrow-up me-1" aria-hidden="true"></i>Cargar Excel</a>@endcan</div>
     </div>
 
     <div class="panol-toolbar"><nav class="panol-tabs" aria-label="Secciones de Pañol"><a href="{{ route('panoles.catalog', $panol) }}" aria-current="page">Catálogo</a><a href="{{ route('panoles.imports.index', $panol) }}">Carga inicial</a></nav></div>
@@ -49,7 +49,9 @@
                                         <div><dt>Tipo</dt><dd>{{ $row->tipo }}</dd></div>
                                         @if($row->cantidad_estados > 1)<div><dt>Distribución de estados</dt><dd>{{ $row->estado_detalle }}</dd></div>@endif
                                         <div><dt>Serial</dt><dd>{{ $row->serial ?: '—' }}</dd></div>
-                                        <div><dt>Disponibilidad</dt><dd><span class="panol-pill {{ $row->disponibilidad === 'no_disponible' ? 'is-warning' : '' }}">{{ $row->disponibilidad === 'no_disponible' ? 'No disponible' : 'Disponible' }}</span></dd></div>
+                                        <div><dt>Disponibilidad</dt><dd><span class="panol-pill {{ $row->disponibilidad === 'no_disponible' ? 'is-warning' : '' }}">{{ $row->disponibilidad === 'no_disponible' ? 'No disponible' : 'Disponible' }}</span>@if($row->tipo === 'Cantidad')
+                                            · {{ $row->cantidad_disponible ?? 0 }} de {{ $row->cantidad }} unidades
+                                        @endif</dd></div>
                                     </dl>
                                 </details>
                             </td>

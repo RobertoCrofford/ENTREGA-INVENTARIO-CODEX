@@ -17,11 +17,11 @@ class AssignPanolMembership extends Command
     public function handle(): int
     {
         $profiles = [
-            'consulta' => [true, false, false, false, false],
-            'catalogo' => [true, true, false, false, false],
-            'importacion' => [true, false, true, false, false],
-            'confirmacion' => [true, false, true, true, true],
-            'encargado' => [true, true, true, true, true],
+            'consulta' => [true, false, false, false, false, false, false],
+            'catalogo' => [true, true, false, false, false, false, false],
+            'importacion' => [true, false, true, false, false, false, false],
+            'confirmacion' => [true, false, true, true, true, false, false],
+            'encargado' => [true, true, true, true, true, true, true],
         ];
         $profile = (string) $this->argument('profile');
         if (! isset($profiles[$profile])) {
@@ -37,7 +37,7 @@ class AssignPanolMembership extends Command
             return self::FAILURE;
         }
 
-        [$canView, $canManage, $canImport, $canConfirm, $canDownload] = $profiles[$profile];
+        [$canView, $canManage, $canImport, $canConfirm, $canDownload, $canLoans, $canResolveIncidents] = $profiles[$profile];
         DB::transaction(fn () => PanolMembership::query()->updateOrCreate(
             ['panol_id' => $panol->id, 'user_id' => $user->id],
             [
@@ -46,6 +46,8 @@ class AssignPanolMembership extends Command
                 'puede_importar' => $canImport,
                 'puede_confirmar_importacion' => $canConfirm,
                 'puede_descargar' => $canDownload,
+                'puede_operar_prestamos' => $canLoans,
+                'puede_resolver_incidencias' => $canResolveIncidents,
             ],
         ));
 
