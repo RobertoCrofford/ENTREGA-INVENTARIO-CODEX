@@ -100,7 +100,7 @@
 
         <aside class="panol-card panol-circulation-summary" aria-label="Resumen de la operación" data-operation-summary>
             <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Prestar</h2><dl><dt>Alumno</dt><dd data-summary-student>Sin identificar</dd><dt>Material seleccionado</dt><dd data-summary-material>Ninguno</dd><dt>Devolver hasta</dt><dd data-summary-due>Sin definir</dd></dl>
-            <div class="panol-circulation-due" data-checkout-due hidden><label class="form-label" for="due-display">Fecha y hora local de devolución (DD-MM-AAAA HH:mm)</label><input class="form-control" type="text" id="due-display" value="{{ $defaultDue }}" form="checkout-form" inputmode="text" autocomplete="off" placeholder="10-12-2026 18:00" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}" aria-describedby="due-help" required><input type="hidden" id="due-at" name="vence_at" form="checkout-form"><small id="due-help">Hora local de Santiago · formato 24 horas</small></div><hr><p class="panol-subtle">Revisa los datos antes de confirmar.</p><button class="btn btn-primary panol-circulation-confirm" type="submit" form="checkout-form" disabled data-confirm-loan>Confirmar préstamo</button>
+            <div class="panol-circulation-due" data-checkout-due hidden><label class="form-label" for="due-display">Fecha y hora local de devolución (DD-MM-AAAA HH:mm)</label><input class="form-control" type="text" id="due-display" value="{{ $defaultDue }}" form="checkout-form" inputmode="text" autocomplete="off" placeholder="10-12-2026 18:00" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}" aria-describedby="due-help" required><input type="hidden" id="due-at" name="vence_at" form="checkout-form"><small id="due-help">Hora local de Santiago · formato 24 horas</small></div><hr><p class="panol-subtle" id="checkout-confirm-hint" data-summary-hint>Identifica al alumno y selecciona un material.</p><button class="btn btn-primary panol-circulation-confirm" type="submit" form="checkout-form" aria-describedby="checkout-confirm-hint" disabled data-confirm-loan>Confirmar préstamo</button>
         </aside>
     </div>
 
@@ -127,7 +127,7 @@
                 <div class="alert alert-danger panol-operation-alert" data-return-alert role="alert" hidden></div>
                 <div class="panol-return-results" data-return-results role="group" aria-label="Préstamos encontrados" hidden></div>
                 <div class="panol-selected-material panol-return-selected" data-return-selected hidden role="status">
-                    <strong data-return-selected-name></strong><small data-return-selected-material></small><span class="panol-status" data-return-selected-status></span>
+                    <div><strong data-return-selected-name></strong><small data-return-selected-material></small></div><span class="panol-status" data-return-selected-status></span>
                 </div>
                 <form id="return-confirm-form" class="panol-return-confirm" method="POST" action="#" data-return-form>
                     @csrf
@@ -173,6 +173,7 @@
     const studentId = lookup.querySelector('[data-student-id]');
     const checkoutStudent = root.querySelector('[data-checkout-student-id]');
     const confirm = root.querySelector('[data-confirm-loan]');
+    const summaryHint = root.querySelector('[data-summary-hint]');
     const summaryStudent = root.querySelector('[data-summary-student]');
     const materialSearch = root.querySelector('[data-material-search]');
     const materialQuery = root.querySelector('#material-query');
@@ -313,7 +314,10 @@
         dueControl.hidden = !ready;
         selectedQuantity.value = quantityValid ? String(quantity) : '';
         selectedId.value = materialCommitted && quantityValid ? (chosen?.dataset.id || '') : '';
-        confirm.disabled = !selectedStudent || studentOverdue || !materialCommitted || !quantityValid;
+        confirm.disabled = !ready;
+        summaryHint.textContent = studentOverdue
+            ? 'Entrega bloqueada por atraso. Las devoluciones siguen disponibles.'
+            : (ready ? 'Revisa los datos antes de confirmar.' : 'Identifica al alumno y selecciona un material.');
         addSelected.hidden = !chosen || materialCommitted || !stock;
         selectedQuantityWrap.hidden = !materialCommitted || !stock;
         if (stock && materialCommitted) selectedStockQuantity.max = stockInput.max;
