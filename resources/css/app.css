@@ -356,6 +356,7 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-review-download .panol-review-file-data { color: var(--muted); }
 .panol-heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .panol-circulation-page .panol-heading-actions { align-items: center; gap: 8px; }
+.panol-circulation-page .panol-heading-actions > a { display: inline-flex; align-items: center; justify-content: center; }
 .panol-circulation-page .panol-heading { margin-bottom: 15px; }
 .panol-circulation-page .panol-heading h1 { margin: 5px 0; color: var(--text); }
 .panol-circulation-page .panol-toolbar { margin: 14px 0 20px; border-bottom: 0; }
@@ -421,7 +422,7 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-due .form-control { margin-top: 0; }
 .panol-operation-modes { display: flex; gap: 4px; margin: 6px 0 14px; border-bottom: 1px solid var(--line); }
 .panol-operation-modes button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 24px 0 28px; color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; font-weight: 650; }
-.panol-operation-modes button i { margin-right: 16px; color: var(--accent-soft); font-size: .9rem; }
+.panol-operation-modes button i { margin-right: 16px; color: var(--accent-soft); font-size: 1rem; }
 .panol-operation-modes button[aria-pressed="true"] { color: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
 .panol-student-result strong, .panol-student-result small { display: block; }
 .panol-student-result strong { font-weight: 700; }
@@ -444,7 +445,7 @@ html[data-theme="blue"] .panol-circulation-page .btn-outline-primary:hover { bac
 html[data-theme="blue"] .panol-circulation-page .btn:disabled { color: #c3d0df; background: #344d67; opacity: 1; }
 .panol-circulation-page .panol-student-lookup .btn, .panol-circulation-page .panol-material-search .btn { white-space: nowrap; }
 .panol-circulation-page .panol-student-result .btn-link, .panol-circulation-page .panol-selected-material .btn-link { color: var(--accent-soft); }
-.panol-circulation-page .panol-student-result .btn-link { font-weight: 650; text-decoration: none; }
+.panol-circulation-page .panol-student-result .btn-link { padding: 0 14px; border: 0; font-weight: 650; text-decoration: none; }
 .panol-circulation-page .panol-student-result .btn-link:hover, .panol-circulation-page .panol-selected-material .btn-link:hover { color: var(--text); }
 .panol-selected-material { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; gap: 0 10px; align-items: center; padding: 12px 0 0; margin: 0; background: transparent; border: 0; border-radius: 0; }
 .panol-selected-material strong, .panol-selected-material span, .panol-selected-material small { min-width: 0; overflow-wrap: anywhere; }
@@ -499,7 +500,11 @@ html[data-theme="blue"] .panol-circulation-page .panol-circulation-followup-summ
 .panol-return-condition-note > strong { display: block; }
 .panol-circulation-due[hidden] { display: none !important; }
 html[data-theme="blue"] .panol-student-result:not(.is-warning) { border-color: #346592; border-radius: 7px; background: #0a2445; }
-@media (prefers-reduced-motion: reduce) { .app-content > .panol-circulation-page { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .app-content > .panol-circulation-page { animation: none; }
+    .panol-circulation-page > :is(.panol-breadcrumb, .panol-heading, .panol-toolbar, .panol-operation-modes) { transform: translateZ(0); }
+    .panol-circulation-page > .panol-heading { position: relative; z-index: 1; }
+}
 @media (max-width: 991.98px) { .panol-circulation-grid { grid-template-columns: minmax(0, 1fr); } .panol-circulation-summary { position: static; } }
 @media (max-width: 575.98px) {
     .panol-heading-actions { align-self: flex-start; }
@@ -512,7 +517,6 @@ html[data-theme="blue"] .panol-student-result:not(.is-warning) { border-color: #
     .panol-circulation-page .panol-inline-fields > div { flex: 0 0 auto; width: 100%; }
     .panol-circulation-page .panol-inline-fields > .btn { flex: 0 0 auto; align-self: flex-start; width: auto; justify-content: center; }
     .panol-operation-modes button { flex: 1; justify-content: center; padding-inline: 12px; }
-    .panol-operation-modes button i { margin-right: 8px; }
     .panol-material-options { max-height: 320px; padding-inline: 12px; }
     .panol-material-option { grid-template-columns: 22px minmax(0, 1fr); }
     .panol-material-option > .panol-status, .panol-stock-quantity { grid-column: 2; justify-self: start; }
