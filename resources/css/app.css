@@ -360,7 +360,7 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-page .panol-heading { margin-bottom: 14px; }
 .panol-circulation-page .panol-toolbar { margin: 14px 0 20px; border-bottom: 0; }
 .panol-circulation-page .panol-tabs { gap: 16px; }
-.panol-circulation-page .panol-tabs a { padding: 0; font-weight: 400; }
+.panol-circulation-page .panol-tabs a { padding: 0; color: var(--accent-soft); font-weight: 400; text-decoration: underline; }
 .panol-circulation-page .panol-tabs a[aria-current="page"] { font-weight: 700; }
 .panol-circulation-grid { display: grid; grid-template-columns: minmax(0, 790px) minmax(0, 330px); justify-content: space-between; gap: 16px; align-items: start; }
 .panol-circulation-workflow { display: grid; gap: 14px; min-width: 0; }
@@ -368,7 +368,8 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-card { padding: 16px 20px; }
 .panol-circulation-card > .panol-card-header { margin: 0 0 7px; padding: 0; border: 0; }
 .panol-circulation-card h2, .panol-circulation-loans h2, .panol-circulation-incidents h2, .panol-history-list h2, .panol-circulation-summary h2 { margin: 0; font-size: 1rem; font-weight: 700; }
-.panol-circulation-meta { color: var(--muted); font-size: .875rem; }
+.panol-circulation-card h2 { font-weight: 500; line-height: 1.2; }
+.panol-circulation-meta { color: var(--muted); font-size: 1rem; font-weight: 400; line-height: 1.5; }
 .panol-circulation-card .panol-eyebrow, .panol-circulation-summary .panol-eyebrow, .panol-loan-row .panol-eyebrow { display: block; margin-bottom: 3px; }
 .panol-student-lookup, .panol-material-search { padding: 0; }
 .panol-inline-fields { display: flex; min-width: 0; gap: 8px; align-items: flex-end; }
@@ -419,9 +420,9 @@ html[data-theme="blue"] .panol-review-heading h1 { color: #fff; }
 .panol-circulation-due { margin-top: 14px; padding: 0; }
 .panol-circulation-due .form-control { margin-top: 0; }
 .panol-operation-modes { display: flex; gap: 4px; margin: 6px 0 14px; border-bottom: 1px solid var(--line); }
-.panol-operation-modes button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 24px; color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; font-weight: 700; }
+.panol-operation-modes button { min-height: 44px; display: inline-flex; align-items: center; padding: 0 24px; color: var(--muted); background: transparent; border: 0; border-bottom: 3px solid transparent; font-weight: 650; }
 .panol-operation-modes button i { margin-right: 8px; color: var(--accent-soft); font-size: .9rem; }
-.panol-operation-modes button[aria-pressed="true"] { color: var(--accent-soft); border-color: var(--accent-soft); }
+.panol-operation-modes button[aria-pressed="true"] { color: var(--accent-soft); border-color: var(--accent-soft); font-weight: 700; }
 .panol-student-result strong, .panol-student-result small { display: block; }
 .panol-student-result small { margin-top: 3px; color: var(--muted); font-size: 14px; font-weight: 400; line-height: 21px; }
 .panol-material-option:has(input:checked) { background: var(--surface-raised); box-shadow: inset 3px 0 var(--accent-soft); }
