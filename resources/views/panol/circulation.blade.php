@@ -61,7 +61,7 @@
                     <strong>Registro mínimo de alumno</strong>
                     <p>El encargado autorizado registra RUT y nombre para continuar.</p>
                     <label class="form-label" for="student-name">Nombre completo</label>
-                    <input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name" placeholder="Nombre y apellido">
+                    <input class="form-control" id="student-name" name="nombre_alumno" maxlength="180" autocomplete="name" placeholder="Nombre y apellido">
                     <div class="panol-student-register-actions"><button class="btn btn-primary" type="button" data-register-student>Registrar y continuar</button><button class="btn btn-outline-primary" type="button" data-cancel-student-registration>Cancelar</button></div>
                 </div>
             </section>
@@ -160,6 +160,7 @@
     if (!lookup) return;
     const rut = lookup.querySelector('[name="rut"]');
     const registerPanel = root.querySelector('[data-student-register]');
+    const registerName = registerPanel.querySelector('#student-name');
     const result = root.querySelector('[data-student-result]');
     const studentName = root.querySelector('[data-student-name]');
     const studentRut = root.querySelector('[data-student-rut]');
@@ -256,7 +257,7 @@
     });
     root.querySelector('[data-cancel-student-registration]').addEventListener('click', () => {
         registerPanel.hidden = true;
-        registerPanel.querySelector('[name="nombre"]').value = '';
+        registerName.value = '';
         studentAlert.hidden = true;
         studentAlertTitle.textContent = '';
         studentAlertMessage.textContent = '';
@@ -281,17 +282,17 @@
             const data = await request(lookup.dataset.lookupUrl, {rut: rut.value});
             if (thisRequest !== requestSequence || requestedRut !== rut.value) return;
             if (data.found) setStudent(data);
-            else { selectedStudent = null; checkoutStudent.value = ''; showStudentAlert('Verifica el RUT o registra los datos mínimos para continuar.', 'Alumno no encontrado'); registerPanel.hidden = false; registerPanel.querySelector('[name="nombre"]').focus(); }
+            else { selectedStudent = null; checkoutStudent.value = ''; showStudentAlert('Verifica el RUT o registra los datos mínimos para continuar.', 'Alumno no encontrado'); registerPanel.hidden = false; registerName.focus(); }
         } catch (error) { if (thisRequest === requestSequence && requestedRut === rut.value) { showStudentAlert(error.message); registerPanel.hidden = true; rut.focus(); } }
     });
     root.querySelector('[data-register-student]').addEventListener('click', async () => {
         const thisRequest = ++requestSequence;
         const submittedRut = rut.value;
         invalidateStudent();
-        try { const data = await request(lookup.dataset.registerUrl, {rut: submittedRut, nombre: registerPanel.querySelector('[name="nombre"]').value}); if (thisRequest === requestSequence && submittedRut === rut.value) setStudent(data); }
+        try { const data = await request(lookup.dataset.registerUrl, {rut: submittedRut, nombre: registerName.value}); if (thisRequest === requestSequence && submittedRut === rut.value) setStudent(data); }
         catch (error) { if (thisRequest === requestSequence && submittedRut === rut.value) { showStudentAlert(error.message); rut.focus(); } }
     });
-    root.querySelector('#student-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
+    registerName.addEventListener('keydown', (event) => { if (event.key === 'Enter') event.preventDefault(); });
     const options = [...root.querySelectorAll('[data-material-option]')];
     const selectedMaterialCard = root.querySelector('[data-selected-material]');
     const selectedQuantityWrap = root.querySelector('[data-selected-quantity-wrap]');
