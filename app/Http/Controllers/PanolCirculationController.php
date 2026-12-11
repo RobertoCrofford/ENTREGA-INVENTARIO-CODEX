@@ -64,10 +64,20 @@ class PanolCirculationController extends Controller
         if (! $student) {
             return response()->json(['found' => false]);
         }
-        $overdue = PanolLoan::query()->where('panol_id', $panol->id)->where('alumno_id', $student->id)->where('estado', 'open')
-            ->where('vence_at', '<=', $circulation->now()->utc()->format('Y-m-d H:i:s'))->whereHas('items', fn ($query) => $query->whereColumn('devuelta', '<', 'cantidad'))->exists();
+        $overdueLoan = PanolLoan::query()->where('panol_id', $panol->id)->where('alumno_id', $student->id)->where('estado', 'open')
+            ->where('vence_at', '<=', $circulation->now()->utc()->format('Y-m-d H:i:s'))
+            ->whereHas('items', fn ($query) => $query->whereColumn('devuelta', '<', 'cantidad'))
+            ->orderBy('vence_at')->first(['id', 'vence_at']);
+        $overdueDue = $overdueLoan
+            ? CarbonImmutable::createFromFormat('Y-m-d H:i:s', $overdueLoan->getRawOriginal('vence_at'), 'UTC')->setTimezone('America/Santiago')->format('d-m-Y · H:i')
+            : null;
 
-        return response()->json(['found' => true, 'student' => ['id' => $student->id, 'name' => $student->nombre, 'rut' => $student->rut_cifrado], 'overdue' => $overdue]);
+        return response()->json([
+            'found' => true,
+            'student' => ['id' => $student->id, 'name' => $student->nombre, 'rut' => $student->rut_cifrado],
+            'overdue' => $overdueLoan !== null,
+            'overdue_due' => $overdueDue,
+        ]);
     }
 
     public function lookupOpenLoans(Request $request, Panol $panol, CirculationService $circulation): JsonResponse
@@ -83,6 +93,7 @@ class PanolCirculationController extends Controller
             return response()->json(['message' => 'Busca por RUT del alumno o por código/material.'], 422);
         }
 
+        $student = null;
         $query = PanolLoan::query()->where('panol_id', $panol->id)->where('estado', 'open')
             ->whereHas('items', fn ($items) => $items->whereColumn('devuelta', '<', 'cantidad'));
         if ($rut !== '') {
@@ -128,7 +139,11 @@ class PanolCirculationController extends Controller
             ];
         });
 
-        return response()->json(['found' => $loans->isNotEmpty(), 'loans' => $loans]);
+        return response()->json([
+            'found' => $loans->isNotEmpty(),
+            'student' => $student ? ['name' => $student->nombre] : null,
+            'loans' => $loans,
+        ]);
     }
 
     public function registerStudent(Request $request, Panol $panol, CirculationService $circulation): JsonResponse|RedirectResponse

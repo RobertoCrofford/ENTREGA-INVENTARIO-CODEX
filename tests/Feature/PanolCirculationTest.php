@@ -135,6 +135,10 @@ class PanolCirculationTest extends TestCase
         $loan = $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [['tipo' => 'unidad', 'id' => $firstUnit->id]]);
         Carbon::setTestNow('2026-12-11 21:00:00');
         CarbonImmutable::setTestNow('2026-12-11 21:00:00');
+        $this->actingAs($this->operator)->postJson(route('panoles.circulation.students.lookup', $this->panol), ['rut' => '11.111.111-1'])
+            ->assertOk()
+            ->assertJsonPath('overdue', true)
+            ->assertJsonPath('overdue_due', '10-12-2026 · 18:00');
         try {
             $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-12T18:00', (string) Str::uuid(), [['tipo' => 'unidad', 'id' => $nextUnit->id]]);
             $this->fail('Un préstamo vencido pendiente debe bloquear otra entrega.');
