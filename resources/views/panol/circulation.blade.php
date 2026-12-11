@@ -26,14 +26,18 @@
                     <button class="btn btn-link" type="button" data-change-student>Cambiar</button>
                 </div>
                 <div class="visually-hidden" data-student-feedback role="status" aria-live="polite"></div>
-                <div class="alert alert-danger panol-operation-alert" data-student-alert role="alert" hidden></div>
+                <div class="alert alert-danger panol-operation-alert panol-student-alert" data-student-alert role="alert" hidden><strong data-student-alert-title></strong><p data-student-alert-message></p></div>
                 <div class="panol-overdue-alert" data-overdue-alert role="alert" hidden>
                     <strong>Préstamo nuevo bloqueado por atraso</strong>
                     <p>Vencía el <span data-overdue-due></span>. Puedes recibir la devolución o consultar el historial.</p>
                     <div class="panol-overdue-actions"><button class="btn btn-outline-primary" type="button" data-overdue-return>Ir a devolver</button><a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a></div>
                 </div>
                 <div class="panol-student-register" data-student-register hidden>
-                    <div class="panol-inline-fields"><div><label class="form-label" for="student-name">Nombre completo</label><input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name"></div><button class="btn btn-outline-primary" type="button" data-register-student>Registrar alumno</button></div>
+                    <strong>Registro mínimo de alumno</strong>
+                    <p>El encargado autorizado registra RUT y nombre para continuar.</p>
+                    <label class="form-label" for="student-name">Nombre completo</label>
+                    <input class="form-control" id="student-name" name="nombre" maxlength="180" autocomplete="name" placeholder="Nombre y apellido">
+                    <div class="panol-student-register-actions"><button class="btn btn-primary" type="button" data-register-student>Registrar y continuar</button><button class="btn btn-outline-primary" type="button" data-cancel-student-registration>Cancelar</button></div>
                 </div>
             </section>
 
@@ -70,7 +74,7 @@
         </div>
 
         <aside class="panol-card panol-circulation-summary" aria-label="Resumen de la operación" data-operation-summary>
-            <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Prestar</h2><dl><dt>Alumno</dt><dd data-summary-student>Selecciona un alumno.</dd><dt>Material seleccionado</dt><dd data-summary-material>Selecciona una unidad o cantidad disponible.</dd><dt>Devolver hasta</dt><dd data-summary-due>Sin definir</dd></dl>
+            <span class="panol-eyebrow">{{ $panol->nombre }}</span><h2>Resumen · Prestar</h2><dl><dt>Alumno</dt><dd data-summary-student>Sin identificar</dd><dt>Material seleccionado</dt><dd data-summary-material>Ninguno</dd><dt>Devolver hasta</dt><dd data-summary-due>Sin definir</dd></dl>
             <div class="panol-circulation-due" data-checkout-due hidden><label class="form-label" for="due-display">Fecha y hora local de devolución (DD-MM-AAAA HH:mm)</label><input class="form-control" type="text" id="due-display" value="{{ $defaultDue }}" form="checkout-form" inputmode="text" autocomplete="off" placeholder="10-12-2026 18:00" pattern="[0-9]{2}-[0-9]{2}-[0-9]{4} [0-9]{2}:[0-9]{2}" aria-describedby="due-help" required><input type="hidden" id="due-at" name="vence_at" form="checkout-form"><small id="due-help">Hora local de Santiago · formato 24 horas</small></div><hr><p class="panol-subtle">Revisa los datos antes de confirmar.</p><button class="btn btn-primary panol-circulation-confirm" type="submit" form="checkout-form" disabled data-confirm-loan>Confirmar préstamo</button>
         </aside>
     </div>
@@ -152,6 +156,8 @@
     const studentRut = root.querySelector('[data-student-rut]');
     const studentFeedback = root.querySelector('[data-student-feedback]');
     const studentAlert = root.querySelector('[data-student-alert]');
+    const studentAlertTitle = root.querySelector('[data-student-alert-title]');
+    const studentAlertMessage = root.querySelector('[data-student-alert-message]');
     const overdueAlert = root.querySelector('[data-overdue-alert]');
     const overdueDue = root.querySelector('[data-overdue-due]');
     const studentId = lookup.querySelector('[data-student-id]');
@@ -182,13 +188,14 @@
         studentRut.textContent = '';
         studentFeedback.textContent = '';
         studentAlert.hidden = true;
-        studentAlert.textContent = '';
+        studentAlertTitle.textContent = '';
+        studentAlertMessage.textContent = '';
         overdueAlert.hidden = true;
         overdueDue.textContent = '';
         studentId.value = '';
         checkoutStudent.value = '';
         confirm.disabled = true;
-        summaryStudent.textContent = 'Selecciona un alumno para comenzar.';
+        summaryStudent.textContent = 'Sin identificar';
         materialSearch.querySelectorAll('input, button').forEach((control) => { control.disabled = false; });
         updateSelection();
     };
@@ -198,8 +205,9 @@
         if (!response.ok) throw new Error(data.message || 'No fue posible completar la acción.');
         return data;
     };
-    const showStudentAlert = (message) => {
-        studentAlert.textContent = message;
+    const showStudentAlert = (message, title = 'No se pudo identificar al alumno.') => {
+        studentAlertTitle.textContent = title;
+        studentAlertMessage.textContent = message;
         studentAlert.hidden = !message;
     };
     const setStudent = (data) => {
@@ -218,6 +226,8 @@
             ? 'Alumno identificado con un préstamo vencido pendiente.'
             : 'Alumno identificado.';
         studentAlert.hidden = true;
+        studentAlertTitle.textContent = '';
+        studentAlertMessage.textContent = '';
         result.classList.add('is-confirmed');
         registerPanel.hidden = true;
         summaryStudent.textContent = selectedStudent.name;
@@ -236,6 +246,14 @@
         rut.value = '';
         registerPanel.hidden = true;
         invalidateStudent();
+        rut.focus();
+    });
+    root.querySelector('[data-cancel-student-registration]').addEventListener('click', () => {
+        registerPanel.hidden = true;
+        registerPanel.querySelector('[name="nombre"]').value = '';
+        studentAlert.hidden = true;
+        studentAlertTitle.textContent = '';
+        studentAlertMessage.textContent = '';
         rut.focus();
     });
     rut.addEventListener('input', () => {
@@ -257,7 +275,7 @@
             const data = await request(lookup.dataset.lookupUrl, {rut: rut.value});
             if (thisRequest !== requestSequence || requestedRut !== rut.value) return;
             if (data.found) setStudent(data);
-            else { selectedStudent = null; checkoutStudent.value = ''; showStudentAlert('No encontramos este alumno en el padrón del pañol.'); registerPanel.hidden = false; registerPanel.querySelector('[name="nombre"]').focus(); }
+            else { selectedStudent = null; checkoutStudent.value = ''; showStudentAlert('Verifica el RUT o registra los datos mínimos para continuar.', 'Alumno no encontrado'); registerPanel.hidden = false; registerPanel.querySelector('[name="nombre"]').focus(); }
         } catch (error) { if (thisRequest === requestSequence && requestedRut === rut.value) { showStudentAlert(error.message); registerPanel.hidden = true; rut.focus(); } }
     });
     root.querySelector('[data-register-student]').addEventListener('click', async () => {
@@ -293,7 +311,7 @@
         selectedQuantityWrap.hidden = !materialCommitted || !stock;
         if (stock && materialCommitted) selectedStockQuantity.max = stockInput.max;
         const quantityLabel = `${quantity} ${quantity === 1 ? 'unidad' : 'unidades'}`;
-        root.querySelector('[data-summary-material]').textContent = materialCommitted && chosen ? `${chosen.dataset.label} · ${quantityLabel}` : 'Selecciona una unidad o cantidad disponible.';
+        root.querySelector('[data-summary-material]').textContent = materialCommitted && chosen ? `${chosen.dataset.label} · ${quantityLabel}` : 'Ninguno';
         root.querySelector('[data-summary-due]').textContent = ready && due.value ? due.value.replace(' ', ' · ') + ' (hora local)' : 'Sin definir';
         if (materialCommitted && chosen) {
             const details = chosen.dataset.detail;
