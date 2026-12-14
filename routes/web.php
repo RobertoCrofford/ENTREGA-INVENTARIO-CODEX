@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardReportController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PanolCirculationController;
+use App\Http\Controllers\PanolCatalogOperationController;
 use App\Http\Controllers\PanolController;
 use App\Http\Controllers\PhysicalInventoryController;
 use App\Http\Controllers\ProductController;
@@ -65,6 +66,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/panoles', [PanolController::class, 'choose'])->middleware('can:panol.tiene-acceso')->name('panoles.index');
         Route::prefix('panoles/{panol:slug}')->name('panoles.')->group(function (): void {
             Route::get('/', [PanolController::class, 'catalog'])->name('catalog');
+            Route::post('/catalogo/operaciones/preview', [PanolCatalogOperationController::class, 'preview'])->name('catalog.operations.preview');
+            Route::post('/catalogo/operaciones/{uuid}/confirm', [PanolCatalogOperationController::class, 'confirm'])->name('catalog.operations.confirm');
             Route::get('/mostrador', [PanolCirculationController::class, 'index'])->name('circulation.index');
             Route::post('/alumnos/buscar', [PanolCirculationController::class, 'lookupStudent'])->name('circulation.students.lookup');
             Route::post('/devoluciones/buscar', [PanolCirculationController::class, 'lookupOpenLoans'])->name('circulation.returns.lookup');

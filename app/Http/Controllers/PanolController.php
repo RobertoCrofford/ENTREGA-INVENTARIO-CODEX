@@ -41,7 +41,7 @@ class PanolController extends Controller
         $locationId = $filters['ubicacion'] ?? null;
         $state = trim((string) ($filters['estado'] ?? ''));
 
-        $unitsQuery = $panol->units()->with(['material', 'location', 'asset']);
+        $unitsQuery = $panol->units()->whereNull('retirado_at')->with(['material', 'location', 'asset']);
         if ($locationId) {
             $unitsQuery->where('ubicacion_id', $locationId);
         }
@@ -57,7 +57,7 @@ class PanolController extends Controller
             });
         }
 
-        $stocksQuery = $panol->stocks()->with(['material', 'location', 'conditions']);
+        $stocksQuery = $panol->stocks()->whereNull('retirado_at')->with(['material', 'location', 'conditions']);
         if ($locationId) {
             $stocksQuery->where('ubicacion_id', $locationId);
         }
@@ -137,8 +137,8 @@ class PanolController extends Controller
 
         $locations = $panol->locations()->where('activo', true)->orderBy('nombre')->get();
         $states = collect([
-            ...$panol->units()->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
-            ...PanolStockCondition::query()->whereHas('stock', fn ($query) => $query->where('panol_id', $panol->id))->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
+            ...$panol->units()->whereNull('retirado_at')->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
+            ...PanolStockCondition::query()->whereHas('stock', fn ($query) => $query->where('panol_id', $panol->id)->whereNull('retirado_at'))->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
         ])->unique()->values();
 
         return view('panol.catalog', compact('panol', 'catalog', 'locations', 'states', 'term', 'locationId', 'state'));
@@ -213,7 +213,7 @@ class PanolController extends Controller
         $import = $panol->imports()->where('uuid', $uuid)->firstOrFail();
         $expectedPrefix = 'panol/'.$panol->id.'/imports/';
         abort_unless(str_starts_with($import->archivo_ruta, $expectedPrefix) && str_ends_with($import->archivo_ruta, '.xlsx') && Storage::disk('local')->exists($import->archivo_ruta), 404);
-        $audit->record(request()->user(), 'descargar', 'panol_importacion', $import->id, after: ['tipo' => 'archivo_original'], reason: 'Descarga autorizada del archivo privado de importación.', notify: false);
+        $audit->record(request()->user(), 'descargar', 'panol_importacion', $import->id, after: ['tipo' => 'archivo_original'], reason: 'Descarga autorizada del archivo privado de importación.', notify: false, panolId: $panol->id);
 
         return Storage::disk('local')->download($import->archivo_ruta, $import->archivo_nombre, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }

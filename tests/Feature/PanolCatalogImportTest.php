@@ -12,6 +12,7 @@ use App\Models\PanolUnit;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Panol\CatalogImportService;
+use App\Services\Panol\CatalogManagementService;
 use App\Services\Panol\CirculationService;
 use Database\Seeders\DatabaseSeeder;
 use DomainException;
@@ -51,6 +52,7 @@ class PanolCatalogImportTest extends TestCase
             'panol_id' => $this->panol->id,
             'user_id' => $this->actor->id,
             'puede_consultar' => true,
+            'puede_gestionar_catalogo' => true,
             'puede_importar' => true,
             'puede_confirmar_importacion' => true,
             'puede_descargar' => true,
@@ -78,6 +80,39 @@ class PanolCatalogImportTest extends TestCase
         $this->assertSame(['INST-100', 'INST-200'], $units->pluck('codigo_instituto')->all());
         $this->assertSame(['00X9Qa', '00X9Qa'], $units->pluck('serial')->all());
         $this->assertNotSame($units[0]->identidad_origen, $units[1]->identidad_origen);
+    }
+
+    public function test_material_rename_survives_reimport_without_creating_duplicate_inventory(): void
+    {
+        $imports = app(CatalogImportService::class);
+        $row = $this->unitRow('00001234', 'SN-REIMPORT-1');
+        $firstImport = $this->preview($imports, [$row]);
+        $this->assertSame('ready', $firstImport->estado);
+        $this->assertSame('confirmed', $imports->confirm($firstImport, $this->actor)['status']);
+
+        $unit = PanolUnit::query()->where('panol_id', $this->panol->id)->firstOrFail();
+        $sourceIdentity = $unit->identidad_origen;
+        $materialKey = $unit->material->clave_normalizada;
+        $rename = app(CatalogManagementService::class)->preview(
+            $this->panol,
+            $this->actor,
+            'renombrar',
+            [['type' => 'unit', 'id' => $unit->id]],
+            ['nombre_visible' => 'Kit audiovisual renombrado'],
+            'Ajuste sintético de nombre visible.',
+        );
+        $this->assertSame('confirmed', app(CatalogManagementService::class)->confirm($this->panol, $rename, $this->actor)['status']);
+
+        $secondImport = $this->preview($imports, [$row]);
+        $this->assertSame('ready', $secondImport->estado);
+        $this->assertSame('confirmed', $imports->confirm($secondImport, $this->actor)['status']);
+        $unit->refresh()->load('material');
+
+        $this->assertSame(1, PanolUnit::query()->where('panol_id', $this->panol->id)->count());
+        $this->assertSame($sourceIdentity, $unit->identidad_origen);
+        $this->assertSame($materialKey, $unit->material->clave_normalizada);
+        $this->assertSame('Kit audiovisual renombrado', $unit->material->nombre_visible);
+        $this->assertDatabaseHas('bitacora', ['correlation_id' => $rename->uuid, 'panol_id' => $this->panol->id, 'accion' => 'renombrar_material_panol']);
     }
 
     public function test_serial_only_collision_remains_pending_and_cannot_merge_units(): void
