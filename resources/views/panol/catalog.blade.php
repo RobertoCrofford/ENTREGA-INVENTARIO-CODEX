@@ -41,27 +41,7 @@
         </div>
     </header>
 
-    <div class="panol-toolbar panol-catalog-toolbar">
-        <nav class="panol-tabs" aria-label="Secciones de Pañol">
-            @can('panol.operar_prestamos', $panol)<a href="{{ route('panoles.circulation.index', $panol) }}">Mostrador</a>@endcan
-            <a href="{{ route('panoles.catalog', $panol) }}" aria-current="page">Catálogo</a>
-        </nav>
-        @if($catalog->total() > 0)<span class="panol-catalog-total">{{ number_format($catalog->total(), 0, ',', '.') }} registros</span>@endif
-    </div>
-
-    <div class="panol-catalog-search-row">
-        <div class="panol-catalog-search">
-            <label for="buscar-material">Buscar material</label>
-            <div class="input-group">
-                <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
-                <input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" form="catalog-filter-form" placeholder="Nombre, código, serial, marca o modelo" autocomplete="off" aria-describedby="catalog-search-help">
-            </div>
-            <span class="visually-hidden" id="catalog-search-help">La búsqueda se actualiza mientras escribes. Los códigos conservan sus ceros iniciales.</span>
-        </div>
-        <button class="btn btn-outline-primary panol-mobile-filter-toggle" type="button" data-filter-toggle aria-expanded="false" aria-controls="catalog-filter-panel">
-            <i class="bi bi-sliders" aria-hidden="true"></i><span>Filtros</span><span class="badge rounded-pill text-bg-primary" data-active-filter-count hidden></span>
-        </button>
-    </div>
+    @include('panol._section-nav', ['panol' => $panol, 'contextCount' => $contextCount, 'activeSection' => 'catalog', 'catalogTotal' => $catalog->total()])
 
     <div class="panol-catalog-layout">
         <aside class="panol-catalog-filter-panel" id="catalog-filter-panel">
@@ -91,6 +71,19 @@
                 <div class="panol-card-header">
                     <div><h2>Materiales de {{ $panol->nombre }}</h2><small data-catalog-result-summary>{{ number_format($catalog->total(), 0, ',', '.') }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</small></div>
                     <small>Cantidades por ubicación</small>
+                </div>
+                <div class="panol-catalog-search-row">
+                    <div class="panol-catalog-search">
+                        <label for="buscar-material">Buscar material</label>
+                        <div class="input-group">
+                            <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
+                            <input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" form="catalog-filter-form" placeholder="Nombre, código, serial, marca o modelo" autocomplete="off" aria-describedby="catalog-search-help">
+                        </div>
+                        <span class="visually-hidden" id="catalog-search-help">La búsqueda se actualiza mientras escribes. Los códigos conservan sus ceros iniciales.</span>
+                    </div>
+                    <button class="btn btn-outline-primary panol-mobile-filter-toggle" type="button" data-filter-toggle aria-expanded="false" aria-controls="catalog-filter-panel">
+                        <i class="bi bi-sliders" aria-hidden="true"></i><span>Filtros</span><span class="badge rounded-pill text-bg-primary" data-active-filter-count hidden></span>
+                    </button>
                 </div>
                 <div class="panol-catalog-feedback" role="status" aria-live="polite" data-catalog-feedback hidden></div>
                 <div class="panol-table-wrap" tabindex="0" aria-label="Tabla de materiales, desplazamiento horizontal disponible" data-catalog-table-wrap @if(! $catalog->count()) hidden @endif>

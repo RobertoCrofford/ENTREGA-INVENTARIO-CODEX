@@ -31,7 +31,7 @@
             <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a>
         </div>
     </header>
-    <div class="panol-toolbar"><nav class="panol-tabs" aria-label="Secciones de Pañol"><a href="{{ route('panoles.catalog', $panol) }}">Catálogo</a><a href="{{ route('panoles.imports.index', $panol) }}">Carga inicial</a><a href="{{ route('panoles.circulation.index', $panol) }}" aria-current="page">Mostrador</a></nav></div>
+    @include('panol._section-nav', ['panol' => $panol, 'contextCount' => $contextCount, 'activeSection' => 'circulation'])
     <nav class="panol-operation-modes" aria-label="Tipo de operación"><button type="button" data-circulation-mode="prestar" aria-pressed="{{ $activeMode === 'prestar' ? 'true' : 'false' }}"><i class="bi bi-arrow-up-right-square-fill" aria-hidden="true"></i>Prestar</button><button type="button" data-circulation-mode="devolver" aria-pressed="{{ $activeMode === 'devolver' ? 'true' : 'false' }}"><i class="bi bi-arrow-down-left-square-fill" aria-hidden="true"></i>Devolver</button></nav>
     @if(session('success'))<div class="alert alert-success" role="status">{{ session('success') }}</div>@endif
     @if($errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif

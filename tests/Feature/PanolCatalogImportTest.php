@@ -354,9 +354,7 @@ class PanolCatalogImportTest extends TestCase
     {
         $this->actingAs($this->actor)
             ->get(route('panoles.index'))
-            ->assertOk()
-            ->assertSee('Selecciona un pañol')
-            ->assertSee('Pañol de Informática');
+            ->assertRedirect(route('panoles.catalog', $this->panol));
 
         $this->actingAs($this->actor)
             ->get(route('panoles.catalog', $this->panol))

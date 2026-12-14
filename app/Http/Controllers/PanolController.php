@@ -11,6 +11,7 @@ use App\Services\Panol\CatalogQueryService;
 use App\Services\Panol\CatalogXlsxExporter;
 use App\Services\Panol\CatalogImportService;
 use App\Services\Panol\CirculationService;
+use App\Services\Panol\PanolContextService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,17 +24,45 @@ use Illuminate\View\View;
 
 class PanolController extends Controller
 {
-    public function choose(Request $request): View
+    public function choose(Request $request, PanolContextService $contexts): View|RedirectResponse
     {
-        Gate::authorize('panol.tiene-acceso');
-        $panoles = Panol::query()->where('activo', true)
-            ->whereHas('memberships', fn ($query) => $query->where('user_id', $request->user()->id)->where('puede_consultar', true))
-            ->orderBy('nombre')->get();
+        $memberships = $contexts->membershipsFor($request->user());
+        $panoles = $memberships->map(fn ($membership) => $membership->panol);
+        $forceSelector = $request->boolean('selector');
 
-        return view('panol.choose', compact('panoles'));
+        if ($memberships->count() === 1) {
+            $membership = $memberships->first();
+            $contexts->remember($request, $membership->panol);
+
+            return redirect()->to($contexts->destination($membership));
+        }
+
+        if ($memberships->count() > 1 && ! $forceSelector) {
+            $lastSlug = $request->session()->get('panol.context_slug');
+            $lastMembership = $memberships->first(fn ($membership) => $membership->panol->slug === $lastSlug);
+            if ($lastMembership) {
+                $contexts->remember($request, $lastMembership->panol);
+
+                return redirect()->to($contexts->destination($lastMembership));
+            }
+            if ($lastSlug !== null) {
+                $request->session()->forget('panol.context_slug');
+            }
+        } elseif ($memberships->isEmpty()) {
+            $request->session()->forget('panol.context_slug');
+        }
+
+        return view('panol.choose', ['panoles' => $panoles, 'memberships' => $memberships]);
     }
 
-    public function catalog(Request $request, Panol $panol, CatalogQueryService $catalogQuery, CirculationService $circulation): View
+    public function selectContext(Request $request, PanolContextService $contexts): RedirectResponse
+    {
+        $data = $request->validate(['panol_id' => ['required', 'integer', 'min:1']]);
+
+        return redirect()->to($contexts->select($request, $request->user(), (int) $data['panol_id']));
+    }
+
+    public function catalog(Request $request, Panol $panol, CatalogQueryService $catalogQuery, CirculationService $circulation, PanolContextService $contexts): View
     {
         Gate::authorize('panol.consultar', $panol);
         $filters = $request->validate([
@@ -59,7 +88,9 @@ class PanolController extends Controller
             ...PanolStockCondition::query()->whereHas('stock', fn ($query) => $query->where('panol_id', $panol->id)->whereNull('retirado_at'))->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
         ])->unique()->values();
 
-        return view('panol.catalog', compact('panol', 'catalog', 'locations', 'states', 'term', 'locationId', 'state'));
+        $contextCount = $contexts->membershipsFor($request->user())->count();
+
+        return view('panol.catalog', compact('panol', 'catalog', 'locations', 'states', 'term', 'locationId', 'state', 'contextCount'));
     }
 
     public function searchCatalog(Request $request, Panol $panol, CatalogQueryService $catalogQuery, CirculationService $circulation)

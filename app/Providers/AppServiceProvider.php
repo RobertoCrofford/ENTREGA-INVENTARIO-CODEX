@@ -36,7 +36,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user, string $ability) => ! str_starts_with($ability, 'panol.') && $ability !== 'solicitar-baja-activo' && $user->tieneRol(Role::SUPERADMIN) ? true : null);
 
         Gate::define('panol.tiene-acceso', fn (User $user) => $user->activo && PanolMembership::query()
-            ->where('user_id', $user->id)->where('puede_consultar', true)
+            ->where('user_id', $user->id)->where(fn ($query) => $query->where('puede_consultar', true)->orWhere('puede_operar_prestamos', true))
             ->whereHas('panol', fn ($query) => $query->where('activo', true))->exists());
         Gate::define('panol.consultar', fn (User $user, Panol $panol) => $user->activo && $panol->activo && PanolMembership::query()
             ->where('panol_id', $panol->id)->where('user_id', $user->id)->where('puede_consultar', true)->exists());

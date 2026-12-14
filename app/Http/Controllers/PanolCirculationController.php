@@ -10,6 +10,7 @@ use App\Models\PanolStock;
 use App\Models\PanolStudent;
 use App\Models\PanolUnit;
 use App\Services\Panol\CirculationService;
+use App\Services\Panol\PanolContextService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
 
 class PanolCirculationController extends Controller
 {
-    public function index(Request $request, Panol $panol, CirculationService $circulation): View
+    public function index(Request $request, Panol $panol, CirculationService $circulation, PanolContextService $contexts): View
     {
         Gate::authorize('panol.operar_prestamos', $panol);
         $canOperate = $request->user()->can('panol.operar_prestamos', $panol);
@@ -49,7 +50,9 @@ class PanolCirculationController extends Controller
         $serverNow = $circulation->now()->format('Y-m-d\TH:i:sP');
         $activeMode = $request->query('modo') === 'devolver' ? 'devolver' : 'prestar';
 
-        return view('panol.circulation', compact('panol', 'units', 'stocks', 'openLoans', 'incidents', 'locations', 'defaultDue', 'idempotencyKey', 'serverNow', 'activeMode', 'canOperate', 'canResolveIncidents'));
+        $contextCount = $contexts->membershipsFor($request->user())->count();
+
+        return view('panol.circulation', compact('panol', 'units', 'stocks', 'openLoans', 'incidents', 'locations', 'defaultDue', 'idempotencyKey', 'serverNow', 'activeMode', 'canOperate', 'canResolveIncidents', 'contextCount'));
     }
 
     public function lookupStudent(Request $request, Panol $panol, CirculationService $circulation): JsonResponse
