@@ -66,6 +66,8 @@ Route::middleware(['auth', 'active'])->group(function () {
         Route::get('/panoles', [PanolController::class, 'choose'])->middleware('can:panol.tiene-acceso')->name('panoles.index');
         Route::prefix('panoles/{panol:slug}')->name('panoles.')->group(function (): void {
             Route::get('/', [PanolController::class, 'catalog'])->name('catalog');
+            Route::get('/catalogo/buscar', [PanolController::class, 'searchCatalog'])->name('catalog.search');
+            Route::get('/catalogo/exportar', [PanolController::class, 'exportCatalog'])->name('catalog.export');
             Route::post('/catalogo/operaciones/preview', [PanolCatalogOperationController::class, 'preview'])->name('catalog.operations.preview');
             Route::post('/catalogo/operaciones/{uuid}/confirm', [PanolCatalogOperationController::class, 'confirm'])->name('catalog.operations.confirm');
             Route::get('/mostrador', [PanolCirculationController::class, 'index'])->name('circulation.index');

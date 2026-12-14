@@ -13,6 +13,8 @@ use App\Models\PanolUnit;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Panol\CatalogManagementService;
+use App\Services\Panol\CatalogQueryService;
+use App\Services\Panol\CatalogXlsxExporter;
 use App\Services\Panol\CirculationService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
@@ -170,6 +172,61 @@ class PanolCatalogManagementTest extends TestCase
         $this->actingAs($this->actor)->postJson($confirmUrl)->assertOk()->assertJsonPath('estado', 'confirmed')->assertJsonPath('idempotente', false);
         $this->actingAs($this->actor)->postJson($confirmUrl)->assertOk()->assertJsonPath('estado', 'confirmed')->assertJsonPath('idempotente', true);
         $this->assertSame('Kit de prueba', $unit->material->fresh()->nombre_visible);
+    }
+
+    public function test_catalog_search_paginates_consistently_and_xlsx_exports_all_filtered_rows_as_text_and_numbers(): void
+    {
+        $material = $this->material($this->panol, 'Cámara USB', 'camara-usb');
+        $material->forceFill(['nombre_visible' => 'Cámara USB', 'marca' => 'Genérica', 'modelo' => 'C-USB'])->save();
+        for ($index = 1; $index <= 21; $index++) {
+            $this->unit(sprintf('0000%04d', 1000 + $index), $material->id);
+        }
+        $literal = $this->material($this->panol, 'Cámara %_ USB', 'camara-literal');
+        $literal->forceFill(['nombre_visible' => 'Cámara %_ USB'])->save();
+        $this->unit('00002000', $literal->id);
+
+        $firstPage = $this->actingAs($this->actor)->getJson(route('panoles.catalog.search', $this->panol).'?q=camarausb')
+            ->assertOk()->assertJsonPath('pagination.total', 21)->assertJsonCount(20, 'rows');
+        $this->assertSame('Cámara USB', $firstPage->json('rows.0.material'));
+        $this->actingAs($this->actor)->getJson(route('panoles.catalog.search', $this->panol).'?q=camarausb&page=2')
+            ->assertOk()->assertJsonPath('pagination.total', 21)->assertJsonCount(1, 'rows');
+        $this->actingAs($this->actor)->getJson(route('panoles.catalog.search', $this->panol).'?q=00001001')
+            ->assertOk()->assertJsonPath('pagination.total', 1)->assertJsonPath('rows.0.codigo', '00001001');
+        $this->actingAs($this->actor)->getJson(route('panoles.catalog.search', $this->panol).'?q=camara%25_usb')
+            ->assertOk()->assertJsonPath('pagination.total', 1)->assertJsonPath('rows.0.material', 'Cámara %_ USB');
+
+        PanolMembership::query()->where('panol_id', $this->panol->id)->where('user_id', $this->actor->id)->update(['puede_descargar' => true]);
+        $download = $this->actingAs($this->actor)->get(route('panoles.catalog.export', $this->panol).'?q=camarausb')
+            ->assertOk()->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertStringContainsString('catalogo-catalogo-prueba-', (string) $download->headers->get('content-disposition'));
+        $this->assertDatabaseHas('bitacora', ['panol_id' => $this->panol->id, 'accion' => 'exportar', 'entidad_tipo' => 'panol_catalogo']);
+
+        $query = app(CatalogQueryService::class);
+        $file = app(CatalogXlsxExporter::class)->create($query->iterate($this->panol, ['q' => 'camarausb'], app(CirculationService::class), 5));
+        try {
+            $zip = new \ZipArchive;
+            $this->assertTrue($zip->open($file['path']) === true);
+            $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $this->assertSame(21, $file['rows']);
+            $this->assertSame(22, substr_count($sheet, '<row '));
+            $this->assertStringContainsString('<c r="H2"><v>1</v></c>', $sheet);
+            $this->assertStringContainsString('00001001', $sheet);
+            $zip->close();
+        } finally {
+            @unlink($file['path']);
+        }
+    }
+
+    public function test_catalog_search_and_export_are_scoped_to_the_panol_and_export_permission(): void
+    {
+        $unit = $this->unit('00001234');
+        $otherPanol = Panol::query()->create(['slug' => 'catalogo-otra-bodega', 'nombre' => 'Otro pañol', 'activo' => true, 'creado_por' => $this->actor->id]);
+        $otherUnit = $this->unit('00004321', null, $otherPanol);
+        $this->actingAs($this->actor)->getJson(route('panoles.catalog.search', $this->panol).'?q=00004321')->assertOk()->assertJsonPath('pagination.total', 0);
+
+        $this->actingAs($this->actor)->get(route('panoles.catalog.export', $this->panol))->assertForbidden();
+        $this->assertSame('00004321', $otherUnit->fresh()->codigo_instituto);
+        $this->assertSame('00001234', $unit->fresh()->codigo_instituto);
     }
 
     public function test_quantity_adjustment_cannot_consume_committed_stock_and_a_valid_adjustment_is_audited(): void

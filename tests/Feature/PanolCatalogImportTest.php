@@ -374,7 +374,7 @@ class PanolCatalogImportTest extends TestCase
             ->assertSee('SERIAL-HTTP-1')
             ->assertSee('Ver detalle de Computador')
             ->assertSee('aria-label="Ruta de navegación"', false)
-            ->assertSee('Materiales del pañol');
+            ->assertSee('Materiales de Pañol de Informática');
 
         $import = $this->preview(app(CatalogImportService::class), [
             $this->unitRow('', '', 'Bodega 1', 'Teclado'),
@@ -426,9 +426,8 @@ class PanolCatalogImportTest extends TestCase
             ->get(route('panoles.catalog', $this->panol))
             ->assertOk()
             ->assertSee('Varios estados')
-            ->assertSee('Distribución de estados')
-            ->assertSee('1 × En revisión')
-            ->assertSee('1 × Operativo');
+            ->assertSee('Ver detalle de Cable de red')
+            ->assertSee('data-status-detail="1 × En revisión · 1 × Operativo"', false);
     }
 
     public function test_resolving_a_row_after_confirmation_is_rejected(): void
