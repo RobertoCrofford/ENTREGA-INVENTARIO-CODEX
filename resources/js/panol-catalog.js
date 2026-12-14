@@ -226,6 +226,12 @@ if (page) {
         }
     };
 
+    const invalidatePendingSearch = () => {
+        requestSequence += 1;
+        requestController?.abort();
+        requestController = null;
+    };
+
     const updateSelectionToolbar = () => {
         const toolbar = document.querySelector('[data-selection-toolbar]');
         if (!toolbar) return;
@@ -422,6 +428,7 @@ if (page) {
     });
     searchInput?.addEventListener('input', () => {
         window.clearTimeout(searchTimer);
+        invalidatePendingSearch();
         clearSelection();
         updateExportUrl();
         searchTimer = window.setTimeout(() => loadPage(1, { quiet: true }), 180);
@@ -477,8 +484,9 @@ if (page) {
         }
         const filter = event.target.closest('#ubicacion, #estado');
         if (filter) {
+            clearSelection();
             updateFilterBadge();
-            updateExportUrl();
+            loadPage(1, { quiet: true });
         }
     });
 
