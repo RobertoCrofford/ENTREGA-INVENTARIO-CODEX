@@ -109,7 +109,7 @@ if (page) {
     const rowActionMenu = (row) => {
         const wrapper = document.createElement('div');
         wrapper.className = 'dropdown panol-row-menu';
-        wrapper.innerHTML = `<button class="btn btn-outline-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones para ${escapeHtml(row.material)}"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+        wrapper.innerHTML = `<button class="btn btn-outline-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones para ${escapeHtml(row.material)}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
             <ul class="dropdown-menu dropdown-menu-end">
                 <li><button class="dropdown-item" type="button" data-row-edit>Editar</button></li>
                 <li><button class="dropdown-item" type="button" data-row-rename>Renombrar ficha compartida</button></li>
@@ -144,6 +144,10 @@ if (page) {
         const details = [row.marca, row.modelo, row.tipo]
             .filter((value, index, values) => value && values.indexOf(value) === index);
         subtitle.textContent = `${details.join(' · ')}${row.custodia_pendiente ? `${details.length ? ' · ' : ''}Custodia pendiente` : ''}`;
+        const mobileLocation = document.createElement('span');
+        mobileLocation.className = 'panol-mobile-location';
+        mobileLocation.textContent = ` · ${row.ubicacion}`;
+        subtitle.append(mobileLocation);
         material.append(title, subtitle);
         tr.append(makeCell('panol-catalog-material-col', material));
         tr.append(makeCell('panol-location-col', row.ubicacion));
@@ -383,7 +387,7 @@ if (page) {
         operationFields.hidden = action === 'dar_baja';
         operationReasonField.hidden = false;
         operationModal.show();
-        window.setTimeout(() => (operationFields.querySelector('input:not(:disabled), select:not(:disabled)') || operationReason)?.focus(), 40);
+        window.setTimeout(() => (operationFields.querySelector('input:not(:disabled), select:not(:disabled)') || operationReason)?.focus({ preventScroll: true }), 40);
     };
 
     const operationChanges = () => {
@@ -445,8 +449,22 @@ if (page) {
         summary.textContent = operation?.action === 'renombrar' || operation?.action === 'editar'
             ? `${Number(scope?.cantidad_fichas_compartidas || materials.length)} fichas compartidas · revisa su alcance antes de guardar.`
             : `${Number(scope?.cantidad_objetivos || items.length)} filas · ${affectedUnits || counts.unidad || 0} unidades identificadas · ${affectedStocks || counts.saldo || 0} saldos agrupados`;
-        operationScope.append(summary);
-        if (isPreview && reason) {
+        if (isPreview && reason && (operation?.action === 'renombrar' || operation?.action === 'editar')) {
+            const reasonDetails = document.createElement('details');
+            reasonDetails.className = 'panol-operation-reason-details';
+            const reasonSummary = document.createElement('summary');
+            reasonSummary.textContent = summary.textContent;
+            reasonSummary.setAttribute('aria-label', `${summary.textContent} Ver motivo`);
+            reasonDetails.append(reasonSummary);
+            const reasonLine = document.createElement('p');
+            reasonLine.className = 'panol-operation-reason';
+            reasonLine.textContent = `Motivo: ${reason}`;
+            reasonDetails.append(reasonLine);
+            operationScope.append(reasonDetails);
+        } else {
+            operationScope.append(summary);
+        }
+        if (isPreview && reason && operation?.action !== 'renombrar' && operation?.action !== 'editar') {
             const reasonLine = document.createElement('p');
             reasonLine.className = 'panol-operation-reason';
             reasonLine.textContent = `Motivo: ${reason}`;
@@ -503,6 +521,14 @@ if (page) {
         const expanded = filterToggle.getAttribute('aria-expanded') === 'true';
         filterToggle.setAttribute('aria-expanded', String(!expanded));
         filterPanel?.classList.toggle('is-mobile-open', !expanded);
+        if (!expanded) filterPanel?.querySelector('select')?.focus();
+    });
+    filterPanel?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !filterPanel.classList.contains('is-mobile-open')) return;
+        event.preventDefault();
+        filterPanel.classList.remove('is-mobile-open');
+        filterToggle?.setAttribute('aria-expanded', 'false');
+        filterToggle?.focus();
     });
     page.addEventListener('click', (event) => {
         const detail = event.target.closest('[data-row-detail]');
@@ -606,6 +632,7 @@ if (page) {
                 operationReasonField.hidden = true;
                 operationPreviewButton.hidden = true;
                 operationConfirmButton.hidden = false;
+                operationConfirmButton.focus({ preventScroll: true });
             }
             else {
                 operationError.textContent = data.estado === 'blocked' ? 'La operación está bloqueada. Revisa las condiciones anteriores antes de intentar otra vez.' : 'La previsualización requiere una nueva revisión.';

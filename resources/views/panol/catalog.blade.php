@@ -14,7 +14,7 @@
         <ol>
             <li><a href="{{ route('dashboard') }}">Inventario</a></li>
             <li><a href="{{ route('panoles.index') }}">Pañol</a></li>
-            <li aria-current="page">Catálogo</li>
+            <li aria-current="page">Catálogo de Pañol</li>
         </ol>
     </nav>
 
@@ -26,7 +26,7 @@
         </div>
         <div class="panol-heading-actions">
             <div class="dropdown">
-                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones del catálogo">
+                <button class="btn btn-outline-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones del catálogo">
                     <i class="bi bi-three-dots" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
@@ -60,15 +60,10 @@
         </aside>
 
         <main class="panol-catalog-main">
-            @can('panol.gestionar_catalogo', $panol)
-                <div class="panol-catalog-selection" data-selection-toolbar hidden>
-                    <span><strong data-selection-count>0</strong> seleccionados</span>
-                    <div><button class="btn btn-outline-primary" type="button" data-bulk-edit>Editar selección</button><button class="btn btn-outline-danger" type="button" data-bulk-retire>Dar de baja selección</button><button class="btn btn-link" type="button" data-selection-clear>Quitar selección</button></div>
-                </div>
-            @endcan
             <div class="panol-card panol-catalog-card">
                 <div class="panol-card-header">
                     <div><h2>Materiales del pañol</h2><small data-catalog-result-summary>{{ number_format($catalog->total(), 0, ',', '.') }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</small></div>
+                    <button class="btn btn-outline-primary panol-mobile-filter-toggle" type="button" data-filter-toggle aria-expanded="false" aria-controls="catalog-filter-panel">Filtros <span class="badge rounded-pill text-bg-primary" data-active-filter-count hidden></span></button>
                 </div>
                 <div class="panol-catalog-search-row">
                     <div class="panol-catalog-search">
@@ -76,10 +71,13 @@
                         <input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" form="catalog-filter-form" placeholder="Buscar nombre, modelo, código o serial" autocomplete="off" aria-describedby="catalog-search-help">
                         <span class="visually-hidden" id="catalog-search-help">La búsqueda se actualiza mientras escribes. Los códigos conservan sus ceros iniciales.</span>
                     </div>
-                    <button class="btn btn-outline-primary panol-mobile-filter-toggle" type="button" data-filter-toggle aria-expanded="false" aria-controls="catalog-filter-panel">
-                        <i class="bi bi-sliders" aria-hidden="true"></i><span>Filtros</span><span class="badge rounded-pill text-bg-primary" data-active-filter-count hidden></span>
-                    </button>
                 </div>
+                @can('panol.gestionar_catalogo', $panol)
+                    <div class="panol-catalog-selection" data-selection-toolbar hidden>
+                        <span><strong data-selection-count>0</strong> seleccionados</span>
+                        <div><button class="btn btn-outline-primary" type="button" data-bulk-edit>Editar selección</button><button class="btn btn-outline-danger" type="button" data-bulk-retire>Dar de baja selección</button><button class="btn btn-link" type="button" data-selection-clear>Quitar selección</button></div>
+                    </div>
+                @endcan
                 <div class="panol-catalog-feedback" role="status" aria-live="polite" data-catalog-feedback hidden></div>
                 <div class="panol-table-wrap" tabindex="0" aria-label="Tabla de materiales, desplazamiento horizontal disponible" data-catalog-table-wrap @if(! $catalog->count()) hidden @endif>
                         <table class="table panol-table panol-catalog-table">
@@ -96,7 +94,7 @@
                                     <tr data-catalog-row data-target-type="{{ $row->target_type }}" data-target-id="{{ $row->target_id }}">
                                         @can('panol.gestionar_catalogo', $panol)<td class="panol-select-col"><input class="form-check-input" type="checkbox" aria-label="Seleccionar {{ $row->material }} en {{ $row->ubicacion }}" data-row-select></td>@endcan
                                         @php($description = collect([$row->marca, $row->modelo, $row->tipo])->filter()->unique()->implode(' · '))
-                                        <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $description }}@if($row->custodia_pendiente) · Custodia pendiente @endif</span></td>
+                                        <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $description }}@if($row->custodia_pendiente) · Custodia pendiente @endif<span class="panol-mobile-location"> · {{ $row->ubicacion }}</span></span></td>
                                         <td class="panol-location-col">{{ $row->ubicacion }}</td>
                                         <td class="panol-state-col"><span class="panol-status">{{ $row->estado }}</span></td>
                                         <td class="panol-quantity-col"><strong>{{ number_format($row->cantidad, 0, ',', '.') }}</strong> <span class="panol-quantity-label">{{ $row->cantidad === 1 ? 'unidad' : 'unidades' }}</span></td>
@@ -107,7 +105,7 @@
                                                 data-material="{{ $row->material }}" data-description="{{ $row->detalle_material }}" data-type="{{ $row->tipo }}" data-location="{{ $row->ubicacion }}" data-location-id="{{ $row->ubicacion_id }}" data-status="{{ $row->estado }}" data-status-detail="{{ $row->estado_detalle }}" data-quantity="{{ $row->cantidad }}" data-available="{{ $row->cantidad_disponible }}" data-code="{{ $row->codigo }}" data-serial="{{ $row->serial }}" data-custody="{{ $row->custodia_pendiente ? '1' : '0' }}" data-comment="{{ $row->detalle }}" data-category="{{ $row->categoria }}" data-brand="{{ $row->marca }}" data-model="{{ $row->modelo }}" aria-label="Ver detalle de {{ $row->material }}">Ver detalle</button>
                                             @can('panol.gestionar_catalogo', $panol)
                                                 <div class="dropdown panol-row-menu">
-                                                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones para {{ $row->material }}"><i class="bi bi-three-dots-vertical" aria-hidden="true"></i></button>
+                                                    <button class="btn btn-outline-primary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones para {{ $row->material }}"><i class="bi bi-three-dots" aria-hidden="true"></i></button>
                                                     <ul class="dropdown-menu dropdown-menu-end">
                                                         <li><button class="dropdown-item" type="button" data-row-edit>Editar</button></li>
                                                         <li><button class="dropdown-item" type="button" data-row-rename>Renombrar ficha compartida</button></li>
