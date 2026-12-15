@@ -473,7 +473,7 @@ if (page) {
         if (isPreview && status !== 'confirmed') {
             const warning = document.createElement('p');
             warning.className = 'panol-operation-warning';
-            warning.textContent = 'Si un registro cambia durante la revisión, se rechazará el lote completo.';
+            warning.textContent = 'Si un registro cambia durante la revisión, el lote se rechaza completo.';
             operationScope.append(warning);
         }
         if (blockers.length) {

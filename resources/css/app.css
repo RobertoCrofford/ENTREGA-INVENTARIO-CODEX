@@ -1007,6 +1007,13 @@ body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity:
 .panol-operation-reason-details summary::after { content: ' ▾'; color: var(--muted); font-size: .75em; }
 .panol-operation-reason-details summary:hover, .panol-operation-reason-details summary:focus-visible { text-decoration: underline; }
 .panol-operation-reason-details p { margin: 6px 0 0; }
+.panol-operation-modal.is-previewing .modal-title { font-size: 1.25rem; font-weight: 600; }
+.panol-operation-modal.is-previewing .panol-operation-scope h3 { font-size: 1rem; }
+html[data-theme="blue"] .panol-operation-modal .modal-footer .btn-primary { --bs-btn-bg: #c54dff; --bs-btn-border-color: #c54dff; --bs-btn-hover-bg: #ad38e6; --bs-btn-hover-border-color: #ad38e6; }
+.panol-catalog-card .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.panol-catalog-page .panol-catalog-toolbar .panol-context-switch { margin-left: 6px; }
+.panol-catalog-card .panol-card-header > div { display: grid; gap: 4px; }
+.panol-catalog-card .panol-card-header small { line-height: 1.3; }
 @media (min-width: 768px) {
     .panol-catalog-card .panol-catalog-table tbody tr { height: 75px; }
     .panol-catalog-card .panol-catalog-table tbody tr[data-target-type="unidad"] { height: 93px; }
@@ -1014,6 +1021,10 @@ body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity:
     .panol-catalog-card .panol-material-name { line-height: 1.5rem; }
 }
 @media (max-width: 767.98px) {
+    .panol-operation-modal .modal-dialog { width: min(620px, calc(100vw - 38px)); }
+    .panol-operation-modal .modal-header, .panol-operation-modal .modal-footer { padding: 18px 22px; }
+    .panol-operation-modal .modal-body { padding: 20px 22px; }
+    .panol-operation-modal.is-previewing .modal-body { padding-bottom: 32px; }
     .panol-catalog-page > .panol-catalog-heading { flex-direction: row; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
     .panol-catalog-page > .panol-catalog-heading > div:first-child { min-width: 0; }
     .panol-catalog-page .panol-catalog-heading h1 { font-size: 1.5rem; line-height: 1.2; }
