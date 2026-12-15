@@ -5,6 +5,7 @@ if (page) {
     page.querySelectorAll('.panol-catalog-modal').forEach((modalElement) => {
         if (modalElement.parentElement !== document.body) document.body.append(modalElement);
     });
+    page.dataset.enhanced = 'true';
 
     const canManage = page.dataset.canManage === 'true';
     const searchUrl = page.dataset.searchUrl;
@@ -137,7 +138,7 @@ if (page) {
         title.textContent = row.material;
         const subtitle = document.createElement('span');
         subtitle.className = 'panol-subtle';
-        subtitle.textContent = `${row.detalle_material || ''}${row.custodia_pendiente ? ' · Custodia pendiente' : ''}`;
+        subtitle.textContent = `${row.tipo || ''}${row.detalle_material ? ` · ${row.detalle_material}` : ''}${row.custodia_pendiente ? ' · Custodia pendiente' : ''}`;
         material.append(title, subtitle);
         tr.append(makeCell('panol-catalog-material-col', material));
         tr.append(makeCell('panol-location-col', row.ubicacion));
@@ -147,8 +148,13 @@ if (page) {
         status.textContent = row.estado;
         tr.append(makeCell('panol-state-col', status));
 
-        const quantity = document.createElement('strong');
-        quantity.textContent = formatNumber(row.cantidad);
+        const quantity = document.createElement('span');
+        const quantityValue = document.createElement('strong');
+        quantityValue.textContent = formatNumber(row.cantidad);
+        const quantityUnit = document.createElement('span');
+        quantityUnit.className = 'panol-quantity-label';
+        quantityUnit.textContent = Number(row.cantidad) === 1 ? 'unidad' : 'unidades';
+        quantity.append(quantityValue, quantityUnit);
         tr.append(makeCell('panol-quantity-col', quantity));
         const code = document.createElement('span');
         code.textContent = row.codigo || '—';
@@ -437,15 +443,17 @@ if (page) {
         updateExportUrl();
         searchTimer = window.setTimeout(() => loadPage(1, { quiet: true }), 180);
     });
+    [locationFilter, stateFilter].forEach((control) => control?.addEventListener('change', () => {
+        clearSelection();
+        updateFilterBadge();
+        updateExportUrl();
+        loadPage(1, { quiet: true });
+    }));
     filterToggle?.addEventListener('click', () => {
         const expanded = filterToggle.getAttribute('aria-expanded') === 'true';
         filterToggle.setAttribute('aria-expanded', String(!expanded));
         filterPanel?.classList.toggle('is-mobile-open', !expanded);
     });
-    document.querySelector('[data-catalog-clear]')?.addEventListener('click', (event) => {
-        event.preventDefault(); filterForm?.reset();
-    });
-
     page.addEventListener('click', (event) => {
         const detail = event.target.closest('[data-row-detail]');
         if (detail) { openDetail(detail); return; }

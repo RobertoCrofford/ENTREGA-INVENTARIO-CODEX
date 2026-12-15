@@ -21,13 +21,13 @@
     <header class="panol-heading panol-catalog-heading">
         <div>
             <span class="panol-eyebrow">{{ $panol->nombre }}</span>
-            <h1>Catálogo</h1>
+            <h1>Catálogo de Pañol</h1>
             <p>Materiales, unidades y existencias por ubicación.</p>
         </div>
         <div class="panol-heading-actions">
             <div class="dropdown">
-                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="bi bi-three-dots" aria-hidden="true"></i><span>Acciones del catálogo</span>
+                <button class="btn btn-outline-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Acciones del catálogo">
+                    <i class="bi bi-three-dots" aria-hidden="true"></i>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
                     @can('panol.importar', $panol)
@@ -55,8 +55,7 @@
                     <label class="form-label" for="estado">Estado</label>
                     <select id="estado" class="form-select" name="estado"><option value="">Todos los estados</option>@foreach($states as $option)<option value="{{ $option }}" @selected($state === $option)>{{ $option }}</option>@endforeach</select>
                 </div>
-                <button class="btn btn-primary" type="submit">Filtrar</button>
-                <a class="panol-catalog-clear" href="{{ route('panoles.catalog', $panol) }}" data-catalog-clear>Restablecer filtros</a>
+                <button class="btn btn-primary panol-catalog-submit" type="submit">Aplicar filtros</button>
             </form>
         </aside>
 
@@ -69,12 +68,12 @@
             @endcan
             <div class="panol-card panol-catalog-card">
                 <div class="panol-card-header">
-                    <div><h2>Materiales de {{ $panol->nombre }}</h2><small data-catalog-result-summary>{{ number_format($catalog->total(), 0, ',', '.') }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</small></div>
+                    <div><h2>Materiales del pañol</h2><small data-catalog-result-summary>{{ number_format($catalog->total(), 0, ',', '.') }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</small></div>
                     <small>Cantidades por ubicación</small>
                 </div>
                 <div class="panol-catalog-search-row">
                     <div class="panol-catalog-search">
-                        <label for="buscar-material">Buscar material</label>
+                        <label class="visually-hidden" for="buscar-material">Buscar material</label>
                         <div class="input-group">
                             <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
                             <input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" form="catalog-filter-form" placeholder="Nombre, código, serial, marca o modelo" autocomplete="off" aria-describedby="catalog-search-help">
@@ -96,12 +95,13 @@
                                 @foreach($catalog as $row)
                                     <tr data-catalog-row data-target-type="{{ $row->target_type }}" data-target-id="{{ $row->target_id }}">
                                         @can('panol.gestionar_catalogo', $panol)<td class="panol-select-col"><input class="form-check-input" type="checkbox" aria-label="Seleccionar {{ $row->material }} en {{ $row->ubicacion }}" data-row-select></td>@endcan
-                                        <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $row->detalle_material }}@if($row->custodia_pendiente) · Custodia pendiente @endif</span></td>
+                                        <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $row->tipo }} · {{ $row->detalle_material }}@if($row->custodia_pendiente) · Custodia pendiente @endif</span></td>
                                         <td class="panol-location-col">{{ $row->ubicacion }}</td>
                                         <td class="panol-state-col"><span class="panol-status">{{ $row->estado }}</span></td>
-                                        <td class="panol-quantity-col"><strong>{{ number_format($row->cantidad, 0, ',', '.') }}</strong></td>
+                                        <td class="panol-quantity-col"><strong>{{ number_format($row->cantidad, 0, ',', '.') }}</strong> <span class="panol-quantity-label">{{ $row->cantidad === 1 ? 'unidad' : 'unidades' }}</span></td>
                                         <td class="panol-code-col">{{ $row->codigo ?: '—' }}</td>
                                         <td class="panol-catalog-row-actions">
+                                            <div class="panol-catalog-actions">
                                             <button class="btn btn-outline-primary panol-row-detail" type="button" data-row-detail
                                                 data-material="{{ $row->material }}" data-description="{{ $row->detalle_material }}" data-type="{{ $row->tipo }}" data-location="{{ $row->ubicacion }}" data-location-id="{{ $row->ubicacion_id }}" data-status="{{ $row->estado }}" data-status-detail="{{ $row->estado_detalle }}" data-quantity="{{ $row->cantidad }}" data-available="{{ $row->cantidad_disponible }}" data-code="{{ $row->codigo }}" data-serial="{{ $row->serial }}" data-custody="{{ $row->custodia_pendiente ? '1' : '0' }}" data-comment="{{ $row->detalle }}" data-category="{{ $row->categoria }}" data-brand="{{ $row->marca }}" data-model="{{ $row->modelo }}" aria-label="Ver detalle de {{ $row->material }}">Ver detalle</button>
                                             @can('panol.gestionar_catalogo', $panol)
@@ -117,6 +117,7 @@
                                                     </ul>
                                                 </div>
                                             @endcan
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach

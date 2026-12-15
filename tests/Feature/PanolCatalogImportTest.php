@@ -372,7 +372,7 @@ class PanolCatalogImportTest extends TestCase
             ->assertSee('SERIAL-HTTP-1')
             ->assertSee('Ver detalle de Computador')
             ->assertSee('aria-label="Ruta de navegación"', false)
-            ->assertSee('Materiales de Pañol de Informática');
+            ->assertSee('Materiales del pañol');
 
         $import = $this->preview(app(CatalogImportService::class), [
             $this->unitRow('', '', 'Bodega 1', 'Teclado'),
