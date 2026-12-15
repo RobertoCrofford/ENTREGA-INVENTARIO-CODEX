@@ -1022,6 +1022,7 @@ html[data-theme="blue"] .panol-operation-modal .modal-footer .btn-primary { --bs
 }
 @media (max-width: 767.98px) {
     .panol-operation-modal .modal-dialog { width: min(620px, calc(100vw - 38px)); }
+    .panol-operation-modal .modal-dialog-centered { min-height: 100%; }
     .panol-operation-modal .modal-header, .panol-operation-modal .modal-footer { padding: 18px 22px; }
     .panol-operation-modal .modal-body { padding: 20px 22px; }
     .panol-operation-modal.is-previewing .modal-body { padding-bottom: 32px; }
@@ -1029,8 +1030,8 @@ html[data-theme="blue"] .panol-operation-modal .modal-footer .btn-primary { --bs
     .panol-catalog-page > .panol-catalog-heading > div:first-child { min-width: 0; }
     .panol-catalog-page .panol-catalog-heading h1 { font-size: 1.5rem; line-height: 1.2; }
     .panol-catalog-page .panol-heading-actions { flex: 0 0 44px; }
-    .panol-catalog-page .panol-catalog-toolbar { gap: 0 20px; margin: 20px 0 16px; }
-    .panol-catalog-page .panol-catalog-toolbar .panol-tabs { gap: 20px; }
+    .panol-catalog-page .panol-catalog-toolbar { gap: 0 20px; margin: 22px 0 16px; }
+    .panol-catalog-page .panol-catalog-toolbar .panol-tabs { gap: 18px; }
     .panol-catalog-page .panol-catalog-toolbar .panol-context-switch { flex-basis: 100%; width: 100%; justify-content: flex-start; padding-inline: 6px; margin: 0; }
     .panol-catalog-card .panol-card-header { min-height: 72px; padding: 12px; align-items: center; }
     .panol-catalog-card .panol-card-header small { display: block; margin-top: 4px; font-size: .8125rem; }
