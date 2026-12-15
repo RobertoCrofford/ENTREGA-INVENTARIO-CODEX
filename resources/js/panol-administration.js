@@ -7,10 +7,13 @@ modals.forEach((element) => {
     const modal = Modal.getOrCreateInstance(element);
     const main = element.querySelector('[data-admin-access-main]');
     const panels = [...element.querySelectorAll('[data-admin-revoke-panel]')];
+    const accessTitle = element.querySelector('[data-admin-access-title]');
+    const originalTitle = accessTitle?.textContent;
     let revokeTrigger = null;
 
     const resetRevocation = () => {
         if (main) main.hidden = false;
+        if (accessTitle) accessTitle.textContent = originalTitle;
         panels.forEach((panel) => { panel.hidden = true; });
     };
 
@@ -20,6 +23,7 @@ modals.forEach((element) => {
             if (!panel) return;
             revokeTrigger = button;
             if (main) main.hidden = true;
+            if (accessTitle) accessTitle.textContent = 'Revocar acceso';
             panel.hidden = false;
             panel.querySelector('[data-admin-revoke-heading]')?.focus();
         });

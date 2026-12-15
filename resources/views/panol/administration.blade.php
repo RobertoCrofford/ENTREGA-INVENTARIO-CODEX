@@ -8,7 +8,7 @@
         <ol><li><a href="{{ route('dashboard') }}">Inventario</a></li><li><a href="{{ route('panoles.index') }}">Pañol</a></li><li aria-current="page">Administración de pañoles</li></ol>
     </nav>
     <header class="panol-heading">
-        <div><span class="panol-eyebrow">{{ $contextPanol?->nombre ?? 'Pañol' }}</span><h1>Administración de pañoles</h1><p>Gestiona pañoles, accesos y trazabilidad.</p></div>
+        <div><span class="panol-eyebrow">{{ $contextPanol ? 'Pañol de '.$contextPanol->nombre : 'Pañol' }}</span><h1>Administración de pañoles</h1><p>Gestiona pañoles, accesos y trazabilidad.</p></div>
     </header>
     @if($contextPanol)
         @include('panol._section-nav', ['panol' => $contextPanol, 'contextCount' => $contextCount, 'activeSection' => 'administration'])
@@ -79,7 +79,7 @@
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
             <form method="POST" action="{{ route('panoles.admin.store') }}">
                 @csrf<input type="hidden" name="_panel" value="create">
-                <div class="modal-header"><h2 class="modal-title" id="admin-create-title">Crear pañol</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-header"><h2 class="modal-title" id="admin-create-title">Crear pañol</h2><button class="panol-admin-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar">×</button></div>
                 <div class="modal-body">
                     @if(old('_panel') === 'create' && $errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
                     <label class="form-label" for="admin-name">Nombre</label><input class="form-control" id="admin-name" name="nombre" value="{{ old('nombre') }}" maxlength="160" required>
@@ -93,7 +93,7 @@
     @if($selectedPanol && $selectedPanol->activo)
         <div class="modal fade panol-admin-modal" id="admin-access" tabindex="-1" aria-labelledby="admin-access-title" aria-hidden="true" @if(old('_panel') === 'access') data-admin-open @endif>
             <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-                <div class="modal-header"><h2 class="modal-title" id="admin-access-title">Membresías · {{ $selectedPanol->nombre }}</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-header"><h2 class="modal-title" id="admin-access-title" data-admin-access-title>Membresías · {{ $selectedPanol->nombre }}</h2><button class="panol-admin-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar">×</button></div>
                 <div data-admin-access-main>
                     <div class="modal-body">
                         @if(old('_panel') === 'access' && $errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
@@ -121,7 +121,7 @@
                     <div data-admin-revoke-panel="{{ $membership->user_id }}" hidden>
                         <form method="POST" action="{{ route('panoles.admin.access.revoke', [$selectedPanol, $membership->user_id]) }}">
                             @csrf @method('DELETE')<input type="hidden" name="_panel" value="access">
-                            <div class="modal-body"><h3 class="h5" tabindex="-1" data-admin-revoke-heading>Revocar acceso</h3><p>¿Revocar el acceso de <strong>{{ $membership->user?->name ?? 'este usuario' }}</strong> al pañol {{ $selectedPanol->nombre }}?</p><p class="panol-admin-muted">El acceso dejará de ser válido en la siguiente solicitud.</p></div>
+                            <div class="modal-body"><p tabindex="-1" data-admin-revoke-heading>¿Revocar el acceso de <strong>{{ $membership->user?->name ?? 'este usuario' }}</strong> al pañol {{ $selectedPanol->nombre }}?</p><p class="panol-admin-warning">Se debe invalidar el acceso activo y registrar el cambio en bitácora.</p></div>
                             <div class="modal-footer"><button class="btn btn-outline-primary" type="button" data-admin-revoke-cancel>Cancelar</button><button class="btn btn-primary" type="submit">Confirmar revocación</button></div>
                         </form>
                     </div>
@@ -133,7 +133,7 @@
             <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
                 <form method="POST" action="{{ route('panoles.admin.archive', $selectedPanol) }}">
                     @csrf<input type="hidden" name="_panel" value="archive">
-                    <div class="modal-header"><h2 class="modal-title" id="admin-archive-title">Archivar pañol</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                    <div class="modal-header"><h2 class="modal-title" id="admin-archive-title">Archivar pañol</h2><button class="panol-admin-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar">×</button></div>
                     <div class="modal-body">
                         @if(old('_panel') === 'archive' && $errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
                         @if(! $selectedPanol->archive_allowed)
@@ -153,7 +153,7 @@
 @if($canViewAudit)
     <div class="modal fade panol-admin-modal" id="admin-audit" tabindex="-1" aria-labelledby="admin-audit-title" aria-hidden="true" @if(request('panel') === 'bitacora') data-admin-open @endif>
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
-            <div class="modal-header"><h2 class="modal-title" id="admin-audit-title">Bitácora de pañoles</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-header"><h2 class="modal-title" id="admin-audit-title">Bitácora de pañoles</h2><button class="panol-admin-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar">×</button></div>
             <div class="modal-body">
                 <form method="GET" action="{{ route('panoles.admin.index') }}" class="panol-admin-audit-filters">
                     <input type="hidden" name="panel" value="bitacora">
