@@ -42,6 +42,7 @@ if (page) {
     const operationError = document.querySelector('[data-operation-error]');
     const operationSuccess = document.querySelector('[data-operation-success]');
     const operationReason = document.querySelector('[data-operation-reason]');
+    const operationReasonField = document.querySelector('[data-operation-reason-field]');
     const operationPreviewButton = document.querySelector('[data-operation-preview]');
     const operationConfirmButton = document.querySelector('[data-operation-confirm]');
 
@@ -138,7 +139,9 @@ if (page) {
         title.textContent = row.material;
         const subtitle = document.createElement('span');
         subtitle.className = 'panol-subtle';
-        subtitle.textContent = `${row.tipo || ''}${row.detalle_material ? ` · ${row.detalle_material}` : ''}${row.custodia_pendiente ? ' · Custodia pendiente' : ''}`;
+        const details = [row.material !== row.categoria ? row.categoria : '', row.marca, row.modelo, row.tipo]
+            .filter((value, index, values) => value && values.indexOf(value) === index);
+        subtitle.textContent = `${details.join(' · ')}${row.custodia_pendiente ? `${details.length ? ' · ' : ''}Custodia pendiente` : ''}`;
         material.append(title, subtitle);
         tr.append(makeCell('panol-catalog-material-col', material));
         tr.append(makeCell('panol-location-col', row.ubicacion));
@@ -209,6 +212,7 @@ if (page) {
             resultSummary.textContent = `${formatNumber(data.pagination.total)} resultados · ${label || 'todas las ubicaciones'}`;
         }
         renderPagination(data.pagination);
+        syncSelectAll();
         updateExportUrl();
         updateSelectionToolbar();
     };
@@ -252,7 +256,18 @@ if (page) {
     const clearSelection = () => {
         selected.clear();
         page.querySelectorAll('[data-row-select]').forEach((checkbox) => { checkbox.checked = false; });
+        const selectAll = page.querySelector('[data-select-all]');
+        if (selectAll) { selectAll.checked = false; selectAll.indeterminate = false; }
         updateSelectionToolbar();
+    };
+
+    const syncSelectAll = () => {
+        const selectAll = page.querySelector('[data-select-all]');
+        const rows = [...page.querySelectorAll('[data-row-select]')];
+        if (!selectAll) return;
+        const checked = rows.filter((checkbox) => checkbox.checked).length;
+        selectAll.checked = rows.length > 0 && checked === rows.length;
+        selectAll.indeterminate = checked > 0 && checked < rows.length;
     };
 
     const targetsFromSelection = () => [...selected.values()];
@@ -333,12 +348,16 @@ if (page) {
     };
 
     const resetOperationState = () => {
+        operationModalElement?.classList.remove('is-previewing');
         operationScope.hidden = true; operationScope.replaceChildren();
         operationError.hidden = true; operationError.textContent = '';
         operationSuccess.hidden = true; operationSuccess.textContent = '';
         operationConfirmButton.hidden = true;
         operationPreviewButton.hidden = false;
         operationPreviewButton.disabled = false;
+        operationFields.hidden = false;
+        operationReasonField.hidden = false;
+        document.querySelector('[data-operation-description]').hidden = false;
     };
 
     const openOperation = (action, targets, sourceButton, row = null) => {
@@ -360,6 +379,7 @@ if (page) {
         fieldDefinitions(row, action, multiple).forEach((field, index) => operationFields.append(createField(field, index, action)));
         operationReason.value = '';
         operationFields.hidden = action === 'dar_baja';
+        operationReasonField.hidden = false;
         operationModal.show();
         window.setTimeout(() => (operationFields.querySelector('input:not(:disabled), select:not(:disabled)') || operationReason)?.focus(), 40);
     };
@@ -374,40 +394,66 @@ if (page) {
         return changes;
     };
 
-    const renderScope = (scope, status) => {
+    const renderScope = (scope, status, reason = operationReason?.value?.trim() || '') => {
         operationScope.replaceChildren();
         operationScope.hidden = false;
         const title = document.createElement('h3');
-        title.textContent = status === 'blocked' ? 'No se puede confirmar' : status === 'needs_review' ? 'La vista previa quedó desactualizada' : 'Alcance de la operación';
+        const isPreview = status === 'previewed' || status === 'confirmed';
+        title.textContent = status === 'blocked' ? 'No se puede confirmar' : status === 'needs_review' ? 'La vista previa quedó desactualizada' : isPreview ? 'Antes → después' : 'Alcance de la operación';
         operationScope.append(title);
         const blockers = Array.isArray(scope?.blockers) ? scope.blockers : [];
         const materials = Array.isArray(scope?.fichas_compartidas) ? scope.fichas_compartidas : [];
         const items = Array.isArray(scope?.items) ? scope.items : [];
-        materials.forEach((material) => {
-            const paragraph = document.createElement('p');
-            paragraph.textContent = `Ficha «${material.nombre}»: afecta ${material.unidades_afectadas} unidades y ${material.saldos_afectados} saldos del pañol.`;
-            operationScope.append(paragraph);
-            if (material.after?.nombre_visible) {
-                const change = document.createElement('p'); change.className = 'panol-operation-change';
-                change.textContent = `Nombre: ${material.before?.nombre_visible || '—'} → ${material.after.nombre_visible}`; operationScope.append(change);
-            }
-        });
         const list = document.createElement('ul');
-        items.slice(0, 30).forEach((item) => {
-            const li = document.createElement('li');
-            const location = item.after?.ubicacion || item.ubicacion || 'ubicación actual';
-            const quantity = item.after?.cantidad ?? item.cantidad ?? 1;
-            const beforeCode = item.codigo_instituto || '';
-            const afterCode = item.after?.codigo_instituto || beforeCode;
-            const identifier = afterCode && afterCode !== beforeCode ? ` · Código ${beforeCode || '—'} → ${afterCode}` : (afterCode ? ` · Código ${afterCode}` : (item.serial ? ` · Serial ${item.serial}` : ''));
-            li.textContent = `${item.nombre || 'Material'} · ${location} · ${formatNumber(quantity)} ${Number(quantity) === 1 ? 'unidad' : 'unidades'}${identifier}`;
-            list.append(li);
-        });
-        if (items.length > 30) {
-            const li = document.createElement('li'); li.textContent = `y ${items.length - 30} filas más en este pañol`;
-            list.append(li);
+        list.className = 'panol-operation-diff-list';
+        if (operation?.action === 'renombrar' || operation?.action === 'editar') {
+            materials.forEach((material) => {
+                const before = material.before || {};
+                const after = material.after || {};
+                const beforeName = before.nombre_visible || before.categoria || material.nombre || 'Material';
+                const afterName = after.nombre_visible || after.categoria || beforeName;
+                const li = document.createElement('li');
+                li.textContent = `${beforeName} → ${afterName}`;
+                list.append(li);
+            });
+        } else {
+            items.slice(0, 12).forEach((item) => {
+                const before = item.before || {};
+                const after = item.after || {};
+                const labelFor = (snapshot) => {
+                    const name = snapshot.material?.nombre_visible || snapshot.material?.categoria || item.nombre || 'Material';
+                    const quantity = snapshot.cantidad ?? item.cantidad ?? 1;
+                    const unit = Number(quantity) === 1 ? 'unidad' : 'unidades';
+                    return `${name} · ${snapshot.ubicacion || item.ubicacion || 'ubicación actual'} · ${formatNumber(quantity)} ${unit}`;
+                };
+                const li = document.createElement('li');
+                li.textContent = operation?.action === 'dar_baja' ? `${labelFor(before)} → Baja lógica` : `${labelFor(before)} → ${labelFor(after)}`;
+                list.append(li);
+            });
         }
         if (list.childElementCount) operationScope.append(list);
+        const counts = items.reduce((result, item) => {
+            result[item.type] = (result[item.type] || 0) + 1;
+            return result;
+        }, {});
+        const affectedUnits = materials.reduce((total, material) => total + Number(material.unidades_afectadas || 0), 0);
+        const affectedStocks = materials.reduce((total, material) => total + Number(material.saldos_afectados || 0), 0);
+        const summary = document.createElement('p');
+        summary.className = 'panol-operation-summary';
+        summary.textContent = `${Number(scope?.cantidad_objetivos || items.length)} filas · ${Number(scope?.cantidad_fichas_compartidas || materials.length)} fichas compartidas · ${affectedUnits || counts.unidad || 0} unidades identificadas · ${affectedStocks || counts.saldo || 0} saldos agrupados`;
+        operationScope.append(summary);
+        if (isPreview && reason) {
+            const reasonLine = document.createElement('p');
+            reasonLine.className = 'panol-operation-reason';
+            reasonLine.textContent = `Motivo: ${reason}`;
+            operationScope.append(reasonLine);
+        }
+        if (isPreview && status !== 'confirmed') {
+            const warning = document.createElement('p');
+            warning.className = 'panol-operation-warning';
+            warning.textContent = 'Si un registro cambia durante la revisión, se rechazará el lote completo.';
+            operationScope.append(warning);
+        }
         if (blockers.length) {
             const blockerTitle = document.createElement('strong'); blockerTitle.textContent = 'Requiere revisión:'; operationScope.append(blockerTitle);
             const blockerList = document.createElement('ul');
@@ -492,6 +538,7 @@ if (page) {
             const key = `${row.dataset.targetType}:${row.dataset.targetId}`;
             if (checkbox.checked) selected.set(key, { type: row.dataset.targetType, id: Number(row.dataset.targetId) });
             else selected.delete(key);
+            syncSelectAll();
             updateSelectionToolbar();
         }
         const filter = event.target.closest('#ubicacion, #estado');
@@ -502,12 +549,30 @@ if (page) {
         }
     });
 
+    page.querySelector('[data-select-all]')?.addEventListener('change', (event) => {
+        const checked = event.currentTarget.checked;
+        page.querySelectorAll('[data-row-select]').forEach((checkbox) => {
+            checkbox.checked = checked;
+            const row = checkbox.closest('[data-catalog-row]');
+            const key = `${row.dataset.targetType}:${row.dataset.targetId}`;
+            if (checked) selected.set(key, { type: row.dataset.targetType, id: Number(row.dataset.targetId) });
+            else selected.delete(key);
+        });
+        syncSelectAll();
+        updateSelectionToolbar();
+    });
+
     document.querySelector('[data-selection-clear]')?.addEventListener('click', clearSelection);
     document.querySelector('[data-bulk-edit]')?.addEventListener('click', (event) => openOperation('editar', targetsFromSelection(), event.currentTarget, null));
     document.querySelector('[data-bulk-retire]')?.addEventListener('click', (event) => openOperation('dar_baja', targetsFromSelection(), event.currentTarget, null));
 
     detailModalElement?.addEventListener('hidden.bs.modal', () => { if (focusReturn?.isConnected) focusReturn.focus(); });
-    operationModalElement?.addEventListener('hidden.bs.modal', () => { if (focusReturn?.isConnected) focusReturn.focus(); });
+    operationModalElement?.addEventListener('shown.bs.modal', () => page.classList.add('panol-operation-open'));
+    operationModalElement?.addEventListener('hidden.bs.modal', () => {
+        page.classList.remove('panol-operation-open');
+        operationModalElement.classList.remove('is-previewing');
+        if (focusReturn?.isConnected) focusReturn.focus();
+    });
 
     operationForm?.addEventListener('submit', async (event) => {
         event.preventDefault();
@@ -529,7 +594,15 @@ if (page) {
             operation.uuid = data.uuid;
             operation.confirmUrl = data.confirm_url;
             renderScope(data.alcance, data.estado);
-            if (data.estado === 'previewed') operationConfirmButton.hidden = false;
+            if (data.estado === 'previewed') {
+                operationModalElement.classList.add('is-previewing');
+                document.querySelector('[data-operation-title]').textContent = 'Vista previa de cambios';
+                document.querySelector('[data-operation-description]').hidden = true;
+                operationFields.hidden = true;
+                operationReasonField.hidden = true;
+                operationPreviewButton.hidden = true;
+                operationConfirmButton.hidden = false;
+            }
             else {
                 operationError.textContent = data.estado === 'blocked' ? 'La operación está bloqueada. Revisa las condiciones anteriores antes de intentar otra vez.' : 'La previsualización requiere una nueva revisión.';
                 operationError.hidden = false;
@@ -561,6 +634,7 @@ if (page) {
             const { data } = await postJson(operation.confirmUrl, {});
             renderScope(data.alcance, data.estado);
             if (data.estado === 'confirmed') {
+                document.querySelector('[data-operation-title]').textContent = 'Resultado de cambios';
                 operationConfirmButton.hidden = true;
                 operationPreviewButton.hidden = true;
                 operationSuccess.textContent = data.idempotente ? 'La operación ya estaba confirmada; no se duplicó.' : 'La operación quedó confirmada y registrada en la bitácora.';

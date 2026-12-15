@@ -22,7 +22,7 @@
         <div>
             <span class="panol-eyebrow">{{ $panol->nombre }}</span>
             <h1>Catálogo de Pañol</h1>
-            <p>Materiales, unidades y existencias por ubicación.</p>
+            <p>Consulta materiales y cantidades por ubicación física.</p>
         </div>
         <div class="panol-heading-actions">
             <div class="dropdown">
@@ -46,7 +46,7 @@
     <div class="panol-catalog-layout">
         <aside class="panol-catalog-filter-panel" id="catalog-filter-panel">
             <form method="GET" action="{{ route('panoles.catalog', $panol) }}" id="catalog-filter-form" class="panol-catalog-filters" role="search" aria-label="Filtrar catálogo" data-local-submit>
-                <div class="panol-catalog-filter-title"><h2>Filtros</h2><button class="btn btn-link" type="reset" data-filter-clear>Limpiar</button></div>
+                <div class="panol-catalog-filter-title"><div><h2>Filtros</h2><small>Acota el catálogo del pañol</small></div><button class="btn btn-link" type="reset" data-filter-clear>Limpiar</button></div>
                 <div>
                     <label class="form-label" for="ubicacion">Ubicación</label>
                     <select id="ubicacion" class="form-select" name="ubicacion"><option value="">Todas las ubicaciones</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((string) $locationId === (string) $location->id)>{{ $location->nombre }}</option>@endforeach</select>
@@ -69,15 +69,11 @@
             <div class="panol-card panol-catalog-card">
                 <div class="panol-card-header">
                     <div><h2>Materiales del pañol</h2><small data-catalog-result-summary>{{ number_format($catalog->total(), 0, ',', '.') }} resultados · {{ $locationId ? 'ubicación filtrada' : 'todas las ubicaciones' }}</small></div>
-                    <small>Cantidades por ubicación</small>
                 </div>
                 <div class="panol-catalog-search-row">
                     <div class="panol-catalog-search">
                         <label class="visually-hidden" for="buscar-material">Buscar material</label>
-                        <div class="input-group">
-                            <span class="input-group-text" aria-hidden="true"><i class="bi bi-search"></i></span>
-                            <input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" form="catalog-filter-form" placeholder="Nombre, código, serial, marca o modelo" autocomplete="off" aria-describedby="catalog-search-help">
-                        </div>
+                        <input id="buscar-material" class="form-control" type="search" name="q" value="{{ $term }}" form="catalog-filter-form" placeholder="Buscar nombre, modelo, código o serial" autocomplete="off" aria-describedby="catalog-search-help">
                         <span class="visually-hidden" id="catalog-search-help">La búsqueda se actualiza mientras escribes. Los códigos conservan sus ceros iniciales.</span>
                     </div>
                     <button class="btn btn-outline-primary panol-mobile-filter-toggle" type="button" data-filter-toggle aria-expanded="false" aria-controls="catalog-filter-panel">
@@ -88,14 +84,15 @@
                 <div class="panol-table-wrap" tabindex="0" aria-label="Tabla de materiales, desplazamiento horizontal disponible" data-catalog-table-wrap @if(! $catalog->count()) hidden @endif>
                         <table class="table panol-table panol-catalog-table">
                             <thead><tr>
-                                @can('panol.gestionar_catalogo', $panol)<th scope="col" class="panol-select-col"><span class="visually-hidden">Seleccionar</span></th>@endcan
-                                <th scope="col">Material</th><th scope="col">Ubicación</th><th scope="col">Estado</th><th scope="col">Cantidad</th><th scope="col" class="panol-code-col">Código</th><th scope="col"><span class="visually-hidden">Acciones</span></th>
+                                @can('panol.gestionar_catalogo', $panol)<th scope="col" class="panol-select-col"><input class="form-check-input" type="checkbox" aria-label="Seleccionar todas las filas de esta página" data-select-all></th>@endcan
+                                <th scope="col">Material</th><th scope="col">Ubicación</th><th scope="col">Estado</th><th scope="col">Cantidad</th><th scope="col" class="panol-code-col">Código</th><th scope="col">Acciones</th>
                             </tr></thead>
                             <tbody data-catalog-rows>
                                 @foreach($catalog as $row)
                                     <tr data-catalog-row data-target-type="{{ $row->target_type }}" data-target-id="{{ $row->target_id }}">
                                         @can('panol.gestionar_catalogo', $panol)<td class="panol-select-col"><input class="form-check-input" type="checkbox" aria-label="Seleccionar {{ $row->material }} en {{ $row->ubicacion }}" data-row-select></td>@endcan
-                                        <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $row->tipo }} · {{ $row->detalle_material }}@if($row->custodia_pendiente) · Custodia pendiente @endif</span></td>
+                                        @php($description = collect([$row->material !== $row->categoria ? $row->categoria : null, $row->marca, $row->modelo, $row->tipo])->filter()->unique()->implode(' · '))
+                                        <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $description }}@if($row->custodia_pendiente) · Custodia pendiente @endif</span></td>
                                         <td class="panol-location-col">{{ $row->ubicacion }}</td>
                                         <td class="panol-state-col"><span class="panol-status">{{ $row->estado }}</span></td>
                                         <td class="panol-quantity-col"><strong>{{ number_format($row->cantidad, 0, ',', '.') }}</strong> <span class="panol-quantity-label">{{ $row->cantidad === 1 ? 'unidad' : 'unidades' }}</span></td>
@@ -125,7 +122,7 @@
                         </table>
                     </div>
                 <div class="panol-empty" data-catalog-empty @if($catalog->count()) hidden @endif><i class="bi bi-search fs-2 d-block mb-2" aria-hidden="true"></i>No encontramos materiales con esos filtros.</div>
-                <nav class="panol-catalog-pagination" aria-label="Páginas del catálogo" data-catalog-pagination>{{ $catalog->links() }}</nav>
+                <nav class="panol-catalog-pagination" aria-label="Páginas del catálogo" data-catalog-pagination @if(! $catalog->hasPages()) hidden @endif>{{ $catalog->links() }}</nav>
             </div>
         </main>
     </div>
@@ -139,19 +136,19 @@
     </div>
 
     @can('panol.gestionar_catalogo', $panol)
-        <div class="modal fade panol-catalog-modal" id="catalog-operation-modal" tabindex="-1" aria-labelledby="catalog-operation-title" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <div class="modal fade panol-catalog-modal panol-operation-modal" id="catalog-operation-modal" tabindex="-1" aria-labelledby="catalog-operation-title" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
                 <form data-local-submit data-operation-form>
                     <div class="modal-header"><div><span class="panol-eyebrow">Gestión de catálogo</span><h2 class="modal-title" id="catalog-operation-title" data-operation-title>Editar material</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar edición"></button></div>
                     <div class="modal-body">
                         <p class="panol-operation-description" data-operation-description></p>
                         <div class="panol-operation-fields" data-operation-fields></div>
-                        <div class="mb-3"><label class="form-label" for="catalog-operation-reason">Motivo</label><textarea id="catalog-operation-reason" class="form-control" rows="2" maxlength="1000" required data-operation-reason></textarea></div>
+                        <div class="mb-3" data-operation-reason-field><label class="form-label" for="catalog-operation-reason">Motivo</label><textarea id="catalog-operation-reason" class="form-control" rows="2" maxlength="1000" required data-operation-reason></textarea></div>
                         <div class="panol-operation-scope" data-operation-scope hidden></div>
                         <div class="alert alert-danger" role="alert" data-operation-error hidden></div>
                         <div class="alert alert-success" role="status" aria-live="polite" data-operation-success hidden></div>
                     </div>
-                    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit" data-operation-preview>Previsualizar cambios</button><button class="btn btn-primary" type="button" data-operation-confirm hidden>Confirmar operación</button></div>
+                    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit" data-operation-preview>Previsualizar cambios</button><button class="btn btn-primary" type="button" data-operation-confirm hidden>Confirmar cambios</button></div>
                 </form>
             </div></div>
         </div>
