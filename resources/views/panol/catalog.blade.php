@@ -150,7 +150,7 @@
                         <div class="alert alert-danger" role="alert" data-operation-error hidden></div>
                         <div class="alert alert-success" role="status" aria-live="polite" data-operation-success hidden></div>
                     </div>
-                    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit" data-operation-preview>Previsualizar cambios</button><button class="btn btn-primary" type="button" data-operation-confirm hidden>Confirmar cambios</button></div>
+                    <div class="modal-footer"><button class="btn btn-outline-primary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit" data-operation-preview>Previsualizar cambios</button><button class="btn btn-primary" type="button" data-operation-confirm hidden>Confirmar cambios</button></div>
                 </form>
             </div></div>
         </div>

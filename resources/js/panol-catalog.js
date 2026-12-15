@@ -413,7 +413,7 @@ if (page) {
         const list = document.createElement('ul');
         list.className = 'panol-operation-diff-list';
         if (operation?.action === 'renombrar' || operation?.action === 'editar') {
-            materials.forEach((material) => {
+            [...materials].reverse().forEach((material) => {
                 const before = material.before || {};
                 const after = material.after || {};
                 const beforeName = before.nombre_visible || before.categoria || material.nombre || 'Material';
