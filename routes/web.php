@@ -15,6 +15,7 @@ use App\Http\Controllers\DashboardReportController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PanolCirculationController;
+use App\Http\Controllers\PanolAdministrationController;
 use App\Http\Controllers\PanolCatalogOperationController;
 use App\Http\Controllers\PanolController;
 use App\Http\Controllers\PanolStudentController;
@@ -66,6 +67,11 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     Route::middleware('password.changed')->group(function () {
         Route::get('/panoles', [PanolController::class, 'choose'])->name('panoles.index');
+        Route::get('/administracion/panoles', [PanolAdministrationController::class, 'index'])->name('panoles.admin.index');
+        Route::post('/administracion/panoles', [PanolAdministrationController::class, 'storePanol'])->name('panoles.admin.store');
+        Route::post('/administracion/panoles/{panol}/accesos', [PanolAdministrationController::class, 'assignProfile'])->name('panoles.admin.access.assign');
+        Route::delete('/administracion/panoles/{panol}/accesos/{user}', [PanolAdministrationController::class, 'revokeProfile'])->name('panoles.admin.access.revoke');
+        Route::post('/administracion/panoles/{panol}/archivar', [PanolAdministrationController::class, 'archive'])->name('panoles.admin.archive');
         Route::post('/panoles/contexto', [PanolController::class, 'selectContext'])->name('panoles.context.select');
         Route::prefix('panoles/{panol:slug}')->name('panoles.')->middleware(EnsurePanolContext::class)->group(function (): void {
             Route::get('/', [PanolController::class, 'catalog'])->name('catalog');

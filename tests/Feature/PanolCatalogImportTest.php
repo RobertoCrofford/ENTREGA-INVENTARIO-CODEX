@@ -16,6 +16,7 @@ use App\Services\Panol\CatalogManagementService;
 use App\Services\Panol\CirculationService;
 use Database\Seeders\DatabaseSeeder;
 use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -291,6 +292,7 @@ class PanolCatalogImportTest extends TestCase
 
     public function test_excel_correction_during_open_loan_does_not_restore_unit_availability(): void
     {
+        $this->grantCirculationAccess();
         $imports = app(CatalogImportService::class);
         $circulation = app(CirculationService::class);
         $initial = $this->preview($imports, [$this->unitRow('UNIT-LOAN-CORRECTION', 'SERIAL-LOAN-CORRECTION')]);
@@ -313,6 +315,7 @@ class PanolCatalogImportTest extends TestCase
 
     public function test_excel_correction_during_quarantine_does_not_release_incident(): void
     {
+        $this->grantCirculationAccess();
         $imports = app(CatalogImportService::class);
         $circulation = app(CirculationService::class);
         $initial = $this->preview($imports, [$this->unitRow('UNIT-QUARANTINE-CORRECTION', 'SERIAL-QUARANTINE-CORRECTION')]);
@@ -444,6 +447,21 @@ class PanolCatalogImportTest extends TestCase
         $this->assertSame('confirmed', $import->fresh()->estado);
     }
 
+    public function test_import_confirmation_rechecks_archived_panol_before_applying_rows(): void
+    {
+        $service = app(CatalogImportService::class);
+        $import = $this->preview($service, [$this->unitRow('00001234', 'SERIAL-ARCHIVE')]);
+        $this->assertSame('ready', $import->estado);
+        Panol::query()->whereKey($this->panol->id)->update(['activo' => false]);
+        try {
+            $service->confirm($import, $this->actor);
+            $this->fail('Un pañol archivado no admite confirmaciones.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('panol_unidades', 0);
+            $this->assertSame('ready', $import->fresh()->estado);
+        }
+    }
+
     private function preview(CatalogImportService $service, array $rows): PanolImport
     {
         $path = $this->workbook($rows);
@@ -454,6 +472,12 @@ class PanolCatalogImportTest extends TestCase
         }
 
         return $service->preview($this->panol, $file, $this->actor);
+    }
+
+    private function grantCirculationAccess(): void
+    {
+        PanolMembership::query()->where('panol_id', $this->panol->id)->where('user_id', $this->actor->id)
+            ->update(['puede_operar_prestamos' => true, 'puede_resolver_incidencias' => true]);
     }
 
     private function unitRow(string $code, string $serial, string $location = 'Bodega 1', string $category = 'Computador', string $state = 'Operativo'): array

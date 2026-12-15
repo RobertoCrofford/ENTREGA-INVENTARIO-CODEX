@@ -17,6 +17,7 @@ use DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use JsonException;
@@ -32,6 +33,7 @@ class CatalogImportService
 
     public function preview(Panol $panol, UploadedFile $file, User $actor): PanolImport
     {
+        Gate::forUser($actor)->authorize('panol.importar', $panol);
         if (strtolower($file->getClientOriginalExtension()) !== 'xlsx' || ! $file->isValid()) {
             throw new DomainException('Selecciona un archivo XLSX válido.');
         }
@@ -57,6 +59,7 @@ class CatalogImportService
 
         try {
             return DB::transaction(function () use ($panol, $actor, $uuid, $safeName, $path, $workbook): PanolImport {
+                $panol = $this->lockAuthorizedPanol($panol->id, $actor, 'panol.importar');
                 $import = PanolImport::query()->create([
                     'uuid' => $uuid,
                     'panol_id' => $panol->id,
@@ -84,7 +87,7 @@ class CatalogImportService
     public function resolve(PanolImport $import, PanolImportRow $row, string $action, User $actor, ?int $assetId = null): PanolImport
     {
         DB::transaction(function () use ($import, $row, $action, $actor, $assetId): void {
-            Panol::query()->whereKey($import->panol_id)->lockForUpdate()->firstOrFail();
+            $this->lockAuthorizedPanol($import->panol_id, $actor, 'panol.confirmar');
             $lockedImport = PanolImport::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
             if ($lockedImport->estado === 'confirmed') {
                 throw new DomainException('La importación ya fue confirmada.');
@@ -176,7 +179,7 @@ class CatalogImportService
     {
         try {
             return DB::transaction(function () use ($import, $actor): array {
-                Panol::query()->whereKey($import->panol_id)->lockForUpdate()->firstOrFail();
+                $this->lockAuthorizedPanol($import->panol_id, $actor, 'panol.confirmar');
                 $locked = PanolImport::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
                 if ($locked->estado === 'confirmed') {
                     return ['status' => 'confirmed', 'idempotent' => true];
@@ -246,7 +249,7 @@ class CatalogImportService
             }
 
             DB::transaction(function () use ($import, $actor, $assetConstraint, $codeConstraint): void {
-                Panol::query()->whereKey($import->panol_id)->lockForUpdate()->firstOrFail();
+                $this->lockAuthorizedPanol($import->panol_id, $actor, 'panol.confirmar');
                 $locked = PanolImport::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
                 if ($locked->estado === 'confirmed') {
                     return;
@@ -282,6 +285,14 @@ class CatalogImportService
 
             return ['status' => 'needs_review', 'idempotent' => false];
         }
+    }
+
+    private function lockAuthorizedPanol(int $panolId, User $actor, string $ability): Panol
+    {
+        $panol = Panol::query()->whereKey($panolId)->lockForUpdate()->firstOrFail();
+        Gate::forUser($actor)->authorize($ability, $panol);
+
+        return $panol;
     }
 
     private function classify(Panol $panol, array $rows, array $stored): array

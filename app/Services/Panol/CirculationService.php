@@ -15,6 +15,7 @@ use App\Services\AuditService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class CirculationService
@@ -62,7 +63,7 @@ class CirculationService
         $hash = $this->rutHash($rut);
 
         return DB::transaction(function () use ($panol, $actor, $rut, $name, $hash): PanolStudent {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $lockedPanol = $this->lockAuthorizedPanol($panol, $actor, 'panol.operar_prestamos');
             $student = PanolStudent::query()->where('panol_id', $panol->id)->where('rut_busqueda', $hash)->lockForUpdate()->first();
             if ($student) {
                 if (mb_strtolower($student->nombre) !== mb_strtolower($name)) {
@@ -110,7 +111,7 @@ class CirculationService
         $contentHash = $this->fingerprint(['alumno' => $student->id, 'vence_at' => $dueAt->utc()->toISOString(), 'items' => $items]);
 
         return DB::transaction(function () use ($panol, $student, $actor, $dueAt, $idempotencyKey, $items, $contentHash): PanolLoan {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $lockedPanol = $this->lockAuthorizedPanol($panol, $actor, 'panol.operar_prestamos');
             $existing = PanolLoan::query()->where('panol_id', $panol->id)->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
             if ($existing) {
                 if (! hash_equals($existing->contenido_hash, $contentHash)) {
@@ -187,7 +188,7 @@ class CirculationService
         $contentHash = $this->fingerprint(['loan_id' => $loan->id, 'condition' => $condition, 'detail' => $condition === 'incidencia' ? $incidentDetail : null]);
 
         return DB::transaction(function () use ($panol, $loan, $actor, $idempotencyKey, $condition, $incidentDetail, $contentHash): PanolReturn {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $lockedPanol = $this->lockAuthorizedPanol($panol, $actor, 'panol.operar_prestamos');
             $existing = PanolReturn::query()->where('panol_id', $panol->id)->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
             if ($existing) {
                 if (! hash_equals($existing->contenido_hash, $contentHash)) {
@@ -239,7 +240,7 @@ class CirculationService
             throw new DomainException('Describe la resolución en un máximo de 500 caracteres.');
         }
         DB::transaction(function () use ($panol, $incident, $actor, $resolution): void {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $this->lockAuthorizedPanol($panol, $actor, 'panol.resolver_incidencias');
             $incident = PanolIncident::query()->where('panol_id', $panol->id)->whereKey($incident->id)->lockForUpdate()->firstOrFail();
             if ($incident->estado !== 'open') {
                 throw new DomainException('La incidencia ya fue resuelta.');
@@ -247,6 +248,14 @@ class CirculationService
             $incident->forceFill(['estado' => 'resolved', 'resuelta_por' => $actor->id, 'resuelta_at' => $this->now()->utc(), 'resolucion' => $resolution])->save();
             app(AuditService::class)->record($actor, 'liberar_material_panol', 'panol_incidencia', $incident->id, before: ['estado' => 'open'], after: ['estado' => 'resolved', 'material_utilizable' => true], reason: 'Operador autorizado confirmó condición utilizable para liberar el material.', notify: false, panolId: $panol->id);
         });
+    }
+
+    private function lockAuthorizedPanol(Panol $panol, User $actor, string $ability): Panol
+    {
+        $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+        Gate::forUser($actor)->authorize($ability, $lockedPanol);
+
+        return $lockedPanol;
     }
 
     public function availableQuantity(PanolStock $stock): int

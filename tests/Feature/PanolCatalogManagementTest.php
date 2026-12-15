@@ -17,6 +17,7 @@ use App\Services\Panol\CatalogQueryService;
 use App\Services\Panol\CatalogXlsxExporter;
 use App\Services\Panol\CirculationService;
 use Database\Seeders\DatabaseSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -313,6 +314,26 @@ class PanolCatalogManagementTest extends TestCase
             $this->assertSame('Una o más filas seleccionadas ya no pertenecen al pañol activo.', $exception->getMessage());
         }
         $this->assertSame('00009876', $otherUnit->fresh()->codigo_instituto);
+    }
+
+    public function test_confirmation_rechecks_membership_and_archived_panol_after_preview(): void
+    {
+        $unit = $this->unit('00001234');
+        $operation = $this->preview('renombrar', [['type' => 'unit', 'id' => $unit->id]], ['nombre_visible' => 'Nombre nuevo'], 'Corrección sintética.');
+        $membership = PanolMembership::query()->where('panol_id', $this->panol->id)->where('user_id', $this->actor->id)->firstOrFail();
+        $membership->forceFill(['puede_gestionar_catalogo' => false])->save();
+        try {
+            $this->catalog->confirm($this->panol, $operation, $this->actor);
+            $this->fail('La revocación debe impedir confirmar cambios.');
+        } catch (AuthorizationException) {
+            $this->assertSame('Computador', $unit->material->fresh()->nombre_visible);
+        }
+
+        $membership->forceFill(['puede_gestionar_catalogo' => true])->save();
+        $stalePanol = $this->panol->fresh();
+        Panol::query()->whereKey($this->panol->id)->update(['activo' => false]);
+        $this->expectException(AuthorizationException::class);
+        $this->catalog->confirm($stalePanol, $operation, $this->actor);
     }
 
     private function preview(string $action, array $targets, array $changes, string $reason, ?Panol $panol = null): \App\Models\PanolCatalogOperation

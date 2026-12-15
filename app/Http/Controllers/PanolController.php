@@ -129,7 +129,8 @@ class PanolController extends Controller
         $createdFile = null;
         try {
             $export = DB::transaction(function () use ($request, $panol, $catalogQuery, $circulation, $exporter, $audit, $filters, &$createdFile): array {
-                DB::table('panoles')->where('id', $panol->id)->lockForUpdate()->first();
+                $panol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+                Gate::authorize('panol.descargar', $panol);
                 $createdFile = $exporter->create($catalogQuery->iterate($panol, $filters, $circulation));
                 $audit->record(
                     $request->user(), 'exportar', 'panol_catalogo', null,
@@ -219,10 +220,16 @@ class PanolController extends Controller
     public function download(Panol $panol, string $uuid, AuditService $audit)
     {
         Gate::authorize('panol.descargar', $panol);
-        $import = $panol->imports()->where('uuid', $uuid)->firstOrFail();
-        $expectedPrefix = 'panol/'.$panol->id.'/imports/';
-        abort_unless(str_starts_with($import->archivo_ruta, $expectedPrefix) && str_ends_with($import->archivo_ruta, '.xlsx') && Storage::disk('local')->exists($import->archivo_ruta), 404);
-        $audit->record(request()->user(), 'descargar', 'panol_importacion', $import->id, after: ['tipo' => 'archivo_original'], reason: 'Descarga autorizada del archivo privado de importación.', notify: false, panolId: $panol->id);
+        $import = DB::transaction(function () use ($panol, $uuid, $audit) {
+            $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('panol.descargar', $lockedPanol);
+            $import = $lockedPanol->imports()->where('uuid', $uuid)->firstOrFail();
+            $expectedPrefix = 'panol/'.$lockedPanol->id.'/imports/';
+            abort_unless(str_starts_with($import->archivo_ruta, $expectedPrefix) && str_ends_with($import->archivo_ruta, '.xlsx') && Storage::disk('local')->exists($import->archivo_ruta), 404);
+            $audit->record(request()->user(), 'descargar', 'panol_importacion', $import->id, after: ['tipo' => 'archivo_original'], reason: 'Descarga autorizada del archivo privado de importación.', notify: false, panolId: $lockedPanol->id);
+
+            return $import;
+        });
 
         return Storage::disk('local')->download($import->archivo_ruta, $import->archivo_nombre, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }

@@ -21,7 +21,7 @@ class AuditService
             'motivo' => $reason,
             'ip' => request()?->ip(), 'user_agent' => request()?->userAgent(), 'correlation_id' => $correlationId ?? (string) Str::uuid(),
             'panol_id' => $panolId,
-            'resultado' => $result, 'creado_at' => now(),
+            'resultado' => $result, 'creado_at' => $panolId === null ? now() : now('UTC'),
         ]);
 
         if (! $notify) {

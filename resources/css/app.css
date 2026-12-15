@@ -859,3 +859,40 @@ html[data-theme="blue"] .panol-student-result:not(.is-warning) { border-color: #
     .panol-operation-modal.is-previewing .modal-content { min-height: 510px; }
 }
 
+.panol-admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.panol-admin-card { min-width: 0; padding: 20px; color: var(--text); background: var(--surface-card); border: 1px solid var(--line); border-radius: 11px; }
+.panol-admin-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.panol-admin-card-header h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.panol-admin-record { padding-top: 14px; border-top: 1px solid var(--line); }
+.panol-admin-record p { margin: 0 0 12px; }
+.panol-admin-muted { color: var(--muted); font-size: .78rem; }
+.panol-admin-actions, .panol-admin-member { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.panol-admin-page .btn, .panol-admin-modal .btn { min-height: 44px; }
+.panol-admin-card .form-label { margin-bottom: 4px; }
+.panol-admin-card .form-select, .panol-admin-modal .form-control, .panol-admin-modal .form-select { min-height: 44px; }
+.panol-admin-event { margin: 4px 0 12px; }
+.panol-admin-event small { color: var(--muted); overflow-wrap: anywhere; }
+.panol-admin-modal .modal-dialog { width: min(620px, calc(100vw - 20px)); max-width: 620px; }
+.panol-admin-modal .modal-content { color: var(--text); background: var(--surface-card); border: 1px solid var(--line); border-radius: 10px; }
+.panol-admin-modal .modal-header, .panol-admin-modal .modal-footer { padding: 18px 22px; border-color: var(--line); }
+.panol-admin-modal .modal-body { padding: 20px 22px; }
+.panol-admin-modal .modal-title { margin: 0; font-size: 1.2rem; font-weight: 650; }
+.panol-admin-modal .btn-close { min-width: 44px; min-height: 44px; margin: 0; }
+.panol-admin-member { margin: 0 0 12px; }
+.panol-admin-blocked { margin-bottom: 8px; padding: 14px; background: #4d2935; color: #fff; border-left: 4px solid #f487a0; }
+.panol-admin-blocked p { margin: 4px 0 0; }
+.panol-admin-audit-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.panol-admin-log-list article { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.panol-admin-log-list { margin-top: 16px; }
+.panol-admin-log-list summary { min-height: 44px; display: list-item; padding: 10px 0; cursor: pointer; }
+.panol-admin-log-list dl > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.panol-admin-log-list dd { margin: 0; }
+body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .6667; }
+@media (max-width: 767.98px) {
+    .panol-admin-grid, .panol-admin-audit-filters { grid-template-columns: minmax(0, 1fr); }
+    .panol-admin-modal .modal-dialog { margin: auto; }
+    .panol-admin-modal .modal-header, .panol-admin-modal .modal-footer { padding: 14px 16px; }
+    .panol-admin-modal .modal-body { padding: 16px; }
+    .panol-admin-member { align-items: flex-start; }
+}
+

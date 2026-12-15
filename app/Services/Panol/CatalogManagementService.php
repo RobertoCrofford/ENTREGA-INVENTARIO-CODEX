@@ -31,6 +31,7 @@ class CatalogManagementService
 
         return DB::transaction(function () use ($panol, $actor, $action, $targets, $changes, $reason): PanolCatalogOperation {
             $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            Gate::forUser($actor)->authorize('panol.gestionar_catalogo', $lockedPanol);
             $records = $this->loadTargets($lockedPanol, $targets, true);
             $this->assertCompatible($action, $targets, $changes);
             $snapshot = $this->snapshot($lockedPanol, $targets, $records);
@@ -60,6 +61,7 @@ class CatalogManagementService
         try {
             return DB::transaction(function () use ($panol, $operation, $actor): array {
                 $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+                Gate::forUser($actor)->authorize('panol.gestionar_catalogo', $lockedPanol);
                 $lockedOperation = PanolCatalogOperation::query()->where('panol_id', $lockedPanol->id)
                     ->whereKey($operation->id)->lockForUpdate()->firstOrFail();
 
@@ -104,8 +106,9 @@ class CatalogManagementService
                 throw $exception;
             }
 
-            return DB::transaction(function () use ($panol, $operation): array {
-                Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            return DB::transaction(function () use ($panol, $operation, $actor): array {
+                $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+                Gate::forUser($actor)->authorize('panol.gestionar_catalogo', $lockedPanol);
                 $lockedOperation = PanolCatalogOperation::query()->where('panol_id', $panol->id)
                     ->whereKey($operation->id)->lockForUpdate()->firstOrFail();
                 if ($lockedOperation->estado === 'confirmed') {
