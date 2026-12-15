@@ -943,3 +943,43 @@ body:has(.panol-operation-modal.show) .modal-backdrop { background: #000; opacit
     .panol-operation-modal .modal-body { padding: 16px; }
 }
 
+/* Consulta de alumnos con resumen y detalle de préstamos desplegable. */
+.panol-students-page > .panol-heading { margin-bottom: 22px; }
+.panol-students-page > .panol-heading h1 { margin: 0 0 6px; color: var(--text); font-family: "Segoe UI", sans-serif; font-weight: 600; }
+.panol-students-page > .panol-section-toolbar { justify-content: flex-start; gap: 24px; margin: 22px 0 16px; }
+.panol-students-page .panol-tabs { gap: 24px; }
+.panol-students-page .panol-tabs a { padding: 0; font-weight: 400; }
+.panol-students-page .panol-tabs a[aria-current="page"] { font-weight: 700; }
+.panol-students-page .panol-context-switch { width: auto; margin: 0; padding-inline: 0; color: var(--accent-soft); text-decoration: none; }
+.panol-students-page .panol-student-search-card { padding: 20px 20px 32px; }
+.panol-students-page .panol-student-search-form .form-label { margin: 0; font-size: 1rem; line-height: 24px; }
+.panol-students-page .panol-student-search-row { gap: 6px; }
+.panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; min-height: 100px; align-items: start; }
+.panol-students-page .panol-student-summary > strong { display: block; margin: 0 0 10px; }
+.panol-students-page .panol-student-summary p { margin: 0; }
+.panol-students-page .panol-student-loans summary { cursor: pointer; list-style: none; }
+.panol-students-page .panol-student-loans summary::-webkit-details-marker { display: none; }
+.panol-students-page .panol-student-loans summary:hover,
+.panol-students-page .panol-student-loans summary:focus-visible { text-decoration: underline; }
+.panol-students-page .panol-student-loan-list { margin: 10px 0 0; padding-left: 20px; }
+.panol-students-page .panol-student-result .panol-student-actions { grid-column: 2; grid-row: 1; align-self: end; }
+.panol-students-page .panol-student-response.is-current { color: var(--text); background: var(--surface-raised); border-color: var(--accent-soft); }
+.panol-context-modal .modal-dialog { width: min(620px, calc(100vw - 20px)); max-width: 620px; }
+.panol-context-modal .modal-content { color: var(--text); background: var(--surface-card); border: 1px solid var(--line); border-radius: 10px; }
+.panol-context-modal .modal-header, .panol-context-modal .modal-footer { padding: 18px 22px; border-color: var(--line); }
+.panol-context-modal .modal-body { padding: 20px 22px; }
+.panol-context-modal .modal-title { margin: 0; font-size: 1.2rem; font-weight: 650; }
+.panol-context-modal .form-label { display: block; margin: 0 0 4px; font-size: .75rem; font-weight: 700; }
+.panol-context-modal .form-select, .panol-context-modal .btn, .panol-context-modal .btn-close { min-height: 44px; }
+.panol-context-modal .btn-close { min-width: 44px; margin: 0; }
+body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity: .6667; }
+@media (max-width: 767.98px) {
+    .panol-students-page > .panol-heading { margin-bottom: 12px; }
+    .panol-students-page > .panol-section-toolbar { gap: 0 20px; margin: 12px 0 16px; }
+    .panol-students-page .panol-tabs { gap: 20px; }
+    .panol-students-page .panol-context-switch { flex-basis: 100%; justify-content: flex-start; padding-inline: 6px; }
+    .panol-context-modal .modal-dialog { margin: auto; }
+    .panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .panol-students-page .panol-student-result .panol-student-actions { grid-column: 1; grid-row: auto; flex-direction: column; align-items: stretch; margin: 0; }
+}
+

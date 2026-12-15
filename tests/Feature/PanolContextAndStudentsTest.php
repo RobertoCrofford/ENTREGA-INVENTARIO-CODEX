@@ -76,6 +76,23 @@ class PanolContextAndStudentsTest extends TestCase
         $this->assertStringEndsWith('/alumnos/consulta', route('panoles.students.search', $this->panol));
     }
 
+    public function test_context_dialog_lists_only_current_authorized_panoles(): void
+    {
+        $other = $this->panol('redes-contexto');
+        $hidden = $this->panol('sin-acceso-contexto');
+        $this->membership($this->operator, $other, consultar: true);
+
+        $response = $this->actingAs($this->operator)->get(route('panoles.students.index', $this->panol));
+        $response->assertOk()->assertSee('data-bs-target="#panol-context-modal"', false)
+            ->assertSee('Pañoles autorizados')->assertSee('Pañol de Redes')
+            ->assertDontSee($hidden->slug);
+
+        PanolMembership::query()->where('panol_id', $other->id)->where('user_id', $this->operator->id)->delete();
+        $this->get(route('panoles.students.index', $this->panol))->assertOk()
+            ->assertDontSee('data-bs-target="#panol-context-modal"', false);
+        $this->post(route('panoles.context.select'), ['panol_id' => $other->id])->assertForbidden();
+    }
+
     public function test_shared_navigation_uses_operational_order_and_hides_unavailable_destinations(): void
     {
         $catalogResponse = $this->actingAs($this->operator)->get(route('panoles.catalog', $this->panol))->assertOk();

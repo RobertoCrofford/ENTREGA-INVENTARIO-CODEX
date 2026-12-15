@@ -1,5 +1,9 @@
 import 'bootstrap';
 
+document.querySelectorAll('[data-panol-context-modal]').forEach((modal) => {
+    if (modal.parentElement !== document.body) document.body.append(modal);
+});
+
 const mobileNavToggle = document.querySelector('[data-mobile-nav-toggle]');
 const mobileNav = document.querySelector('#primary-navigation');
 const mobileNavBackdrop = document.querySelector('[data-mobile-nav-backdrop]');

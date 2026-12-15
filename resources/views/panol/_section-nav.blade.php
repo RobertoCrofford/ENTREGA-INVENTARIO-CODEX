@@ -11,9 +11,30 @@
         @endcan
     </nav>
     @if(($contextCount ?? 1) > 1)
-        <a class="btn btn-link panol-context-switch" href="{{ route('panoles.index', ['selector' => 1]) }}">Cambiar pañol</a>
+        <a class="btn btn-link panol-context-switch" href="{{ route('panoles.index', ['selector' => 1]) }}" data-bs-toggle="modal" data-bs-target="#panol-context-modal">Cambiar pañol</a>
     @endif
     @if(($catalogTotal ?? 0) > 0)
         <span class="panol-catalog-total">{{ number_format($catalogTotal, 0, ',', '.') }} registros</span>
     @endif
 </div>
+
+@if(($contextCount ?? 1) > 1)
+    @php($availableContexts = app(\App\Services\Panol\PanolContextService::class)->membershipsFor(auth()->user()))
+    <div class="modal fade panol-context-modal" id="panol-context-modal" data-panol-context-modal tabindex="-1" aria-labelledby="panol-context-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form method="POST" action="{{ route('panoles.context.select') }}">
+                @csrf
+                <div class="modal-header"><h2 class="modal-title" id="panol-context-title">Cambiar pañol</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-body">
+                    <label class="form-label" for="panol-context-select">Pañoles autorizados</label>
+                    <select class="form-select" id="panol-context-select" name="panol_id" required>
+                        @foreach($availableContexts as $membership)
+                            <option value="{{ $membership->panol_id }}" @selected($membership->panol_id === $panol->id)>{{ $membership->panol->nombre }} · {{ $membership->puede_operar_prestamos ? 'operador' : 'consulta' }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="modal-footer"><button class="btn btn-outline-primary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit">Continuar</button></div>
+            </form>
+        </div></div>
+    </div>
+@endif
