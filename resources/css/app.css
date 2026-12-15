@@ -896,3 +896,50 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
     .panol-admin-member { align-items: flex-start; }
 }
 
+/* Catálogo de Pañol: distribución de la ficha y de la vista previa. */
+.panol-catalog-page > .panol-breadcrumb { margin-bottom: 16px; }
+.panol-catalog-page .panol-catalog-toolbar { gap: 24px; }
+.panol-catalog-page .panol-catalog-toolbar .panol-tabs { gap: 24px; }
+.panol-catalog-page .panol-catalog-toolbar .panol-tabs a { padding: 0; font-weight: 400; }
+.panol-catalog-page .panol-catalog-toolbar .panol-tabs a[aria-current="page"] { font-weight: 700; }
+.panol-catalog-page .panol-catalog-toolbar .panol-context-switch { margin-left: 0; }
+.panol-catalog-filters { gap: 12px; }
+.panol-catalog-filter-title .btn[hidden] { display: none; }
+.panol-catalog-card .panol-catalog-search-row { padding: 14px 20px; }
+.panol-catalog-card .panol-catalog-table thead th { background: var(--surface-card); }
+.panol-catalog-card .panol-status { white-space: nowrap; }
+.panol-catalog-card .panol-catalog-table .panol-quantity-col { white-space: normal; }
+.panol-catalog-card .panol-catalog-table tr[data-target-type="saldo"] .panol-quantity-label { display: block; }
+.panol-catalog-card .panol-subtle { font-size: .8125rem; line-height: 1.25rem; }
+.panol-catalog-card .panol-catalog-row-actions { width: auto; min-width: 0; text-align: left; }
+.panol-operation-modal .modal-dialog { width: min(620px, calc(100vw - 20px)); max-width: 620px; }
+.panol-operation-modal .modal-content { border-radius: 10px; }
+.panol-operation-modal .modal-header, .panol-operation-modal .modal-footer { padding: 18px 22px; }
+.panol-operation-modal .modal-body { padding: 20px 22px; }
+.panol-operation-modal.is-previewing .modal-content { min-height: 0; }
+.panol-operation-modal.is-previewing .modal-body { display: block; }
+.panol-operation-modal.is-previewing .modal-header .panol-eyebrow { display: none; }
+.panol-operation-modal.is-previewing .modal-title { margin: 0; }
+.panol-operation-modal .btn-close { min-width: 44px; min-height: 44px; margin: 0; }
+body:has(.panol-operation-modal.show) .modal-backdrop { background: #000; opacity: .6667; }
+@media (min-width: 768px) {
+    .panol-catalog-card .panol-catalog-table { table-layout: fixed; min-width: 760px; }
+    .panol-catalog-table .panol-col-select { width: 48px; }
+    .panol-catalog-table .panol-col-material { width: 28.029%; }
+    .panol-catalog-table .panol-col-location { width: 9.740%; }
+    .panol-catalog-table .panol-col-state { width: 12.23%; }
+    .panol-catalog-table .panol-col-quantity { width: 12.048%; }
+    .panol-catalog-table .panol-col-code { width: 11.276%; }
+    .panol-catalog-table .panol-col-actions { width: 186px; }
+    .panol-catalog-card .panol-catalog-table > :is(thead, tbody) > tr > * { padding: 13px 15px; vertical-align: middle; }
+    .panol-catalog-card .panol-catalog-table thead th { height: 48.5px; }
+    .panol-catalog-card .panol-catalog-actions { display: flex; justify-content: flex-start; gap: 6px; }
+    .panol-catalog-card .panol-row-detail { flex: 0 0 106px; }
+    .panol-catalog-card .panol-row-menu { flex: 0 0 44px; }
+}
+@media (max-width: 767.98px) {
+    .panol-operation-modal .modal-dialog { margin: auto; }
+    .panol-operation-modal .modal-header, .panol-operation-modal .modal-footer { padding: 14px 16px; }
+    .panol-operation-modal .modal-body { padding: 16px; }
+}
+

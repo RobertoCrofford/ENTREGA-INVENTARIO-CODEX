@@ -70,6 +70,8 @@ if (page) {
     const updateFilterBadge = () => {
         const count = [locationFilter?.value, stateFilter?.value].filter(Boolean).length;
         if (filterBadge) { filterBadge.hidden = count === 0; filterBadge.textContent = String(count); }
+        const clear = document.querySelector('[data-filter-clear]');
+        if (clear) clear.hidden = !count && !searchInput?.value?.trim();
     };
 
     const showFeedback = (message, kind = 'info') => {
@@ -139,7 +141,7 @@ if (page) {
         title.textContent = row.material;
         const subtitle = document.createElement('span');
         subtitle.className = 'panol-subtle';
-        const details = [row.material !== row.categoria ? row.categoria : '', row.marca, row.modelo, row.tipo]
+        const details = [row.marca, row.modelo, row.tipo]
             .filter((value, index, values) => value && values.indexOf(value) === index);
         subtitle.textContent = `${details.join(' · ')}${row.custodia_pendiente ? `${details.length ? ' · ' : ''}Custodia pendiente` : ''}`;
         material.append(title, subtitle);
@@ -157,7 +159,7 @@ if (page) {
         const quantityUnit = document.createElement('span');
         quantityUnit.className = 'panol-quantity-label';
         quantityUnit.textContent = Number(row.cantidad) === 1 ? 'unidad' : 'unidades';
-        quantity.append(quantityValue, quantityUnit);
+        quantity.append(quantityValue, ' ', quantityUnit);
         tr.append(makeCell('panol-quantity-col', quantity));
         const code = document.createElement('span');
         code.textContent = row.codigo || '—';
@@ -440,7 +442,9 @@ if (page) {
         const affectedStocks = materials.reduce((total, material) => total + Number(material.saldos_afectados || 0), 0);
         const summary = document.createElement('p');
         summary.className = 'panol-operation-summary';
-        summary.textContent = `${Number(scope?.cantidad_objetivos || items.length)} filas · ${Number(scope?.cantidad_fichas_compartidas || materials.length)} fichas compartidas · ${affectedUnits || counts.unidad || 0} unidades identificadas · ${affectedStocks || counts.saldo || 0} saldos agrupados`;
+        summary.textContent = operation?.action === 'renombrar' || operation?.action === 'editar'
+            ? `${Number(scope?.cantidad_fichas_compartidas || materials.length)} fichas compartidas · revisa su alcance antes de guardar.`
+            : `${Number(scope?.cantidad_objetivos || items.length)} filas · ${affectedUnits || counts.unidad || 0} unidades identificadas · ${affectedStocks || counts.saldo || 0} saldos agrupados`;
         operationScope.append(summary);
         if (isPreview && reason) {
             const reasonLine = document.createElement('p');

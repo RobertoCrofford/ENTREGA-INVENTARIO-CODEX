@@ -46,7 +46,7 @@
     <div class="panol-catalog-layout">
         <aside class="panol-catalog-filter-panel" id="catalog-filter-panel">
             <form method="GET" action="{{ route('panoles.catalog', $panol) }}" id="catalog-filter-form" class="panol-catalog-filters" role="search" aria-label="Filtrar catálogo" data-local-submit>
-                <div class="panol-catalog-filter-title"><div><h2>Filtros</h2><small>Acota el catálogo del pañol</small></div><button class="btn btn-link" type="reset" data-filter-clear>Limpiar</button></div>
+                <div class="panol-catalog-filter-title"><div><h2>Filtros</h2><small>Acota el catálogo del pañol</small></div><button class="btn btn-link" type="reset" data-filter-clear @if(!$locationId && !$state && !$term) hidden @endif>Limpiar</button></div>
                 <div>
                     <label class="form-label" for="ubicacion">Ubicación</label>
                     <select id="ubicacion" class="form-select" name="ubicacion"><option value="">Todas las ubicaciones</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((string) $locationId === (string) $location->id)>{{ $location->nombre }}</option>@endforeach</select>
@@ -83,6 +83,10 @@
                 <div class="panol-catalog-feedback" role="status" aria-live="polite" data-catalog-feedback hidden></div>
                 <div class="panol-table-wrap" tabindex="0" aria-label="Tabla de materiales, desplazamiento horizontal disponible" data-catalog-table-wrap @if(! $catalog->count()) hidden @endif>
                         <table class="table panol-table panol-catalog-table">
+                            <colgroup>
+                                @can('panol.gestionar_catalogo', $panol)<col class="panol-col-select">@endcan
+                                <col class="panol-col-material"><col class="panol-col-location"><col class="panol-col-state"><col class="panol-col-quantity"><col class="panol-col-code"><col class="panol-col-actions">
+                            </colgroup>
                             <thead><tr>
                                 @can('panol.gestionar_catalogo', $panol)<th scope="col" class="panol-select-col"><input class="form-check-input" type="checkbox" aria-label="Seleccionar todas las filas de esta página" data-select-all></th>@endcan
                                 <th scope="col">Material</th><th scope="col">Ubicación</th><th scope="col">Estado</th><th scope="col">Cantidad</th><th scope="col" class="panol-code-col">Código</th><th scope="col">Acciones</th>
@@ -91,7 +95,7 @@
                                 @foreach($catalog as $row)
                                     <tr data-catalog-row data-target-type="{{ $row->target_type }}" data-target-id="{{ $row->target_id }}">
                                         @can('panol.gestionar_catalogo', $panol)<td class="panol-select-col"><input class="form-check-input" type="checkbox" aria-label="Seleccionar {{ $row->material }} en {{ $row->ubicacion }}" data-row-select></td>@endcan
-                                        @php($description = collect([$row->material !== $row->categoria ? $row->categoria : null, $row->marca, $row->modelo, $row->tipo])->filter()->unique()->implode(' · '))
+                                        @php($description = collect([$row->marca, $row->modelo, $row->tipo])->filter()->unique()->implode(' · '))
                                         <td class="panol-catalog-material-col"><strong class="panol-material-name">{{ $row->material }}</strong><span class="panol-subtle">{{ $description }}@if($row->custodia_pendiente) · Custodia pendiente @endif</span></td>
                                         <td class="panol-location-col">{{ $row->ubicacion }}</td>
                                         <td class="panol-state-col"><span class="panol-status">{{ $row->estado }}</span></td>
