@@ -2,6 +2,10 @@ import { Modal } from 'bootstrap';
 
 const page = document.querySelector('[data-catalog-page]');
 if (page) {
+    page.querySelectorAll('.panol-catalog-modal').forEach((modalElement) => {
+        if (modalElement.parentElement !== document.body) document.body.append(modalElement);
+    });
+
     const canManage = page.dataset.canManage === 'true';
     const searchUrl = page.dataset.searchUrl;
     const previewUrl = page.dataset.previewUrl;
