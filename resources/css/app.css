@@ -1086,10 +1086,14 @@ body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity:
 .panol-operation-modal.is-previewing .modal-title { font-size: 1.25rem; font-weight: 600; }
 .panol-operation-modal.is-previewing .modal-title { font-size: 20px; line-height: 24px; font-weight: 500; }
 .panol-operation-modal.is-previewing .btn-close { border-color: #9268a7; }
+.panol-operation-modal.is-previewing .btn-close { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; }
+.panol-operation-modal.is-previewing .modal-footer { gap: 10px; }
+.panol-operation-modal.is-previewing .panol-operation-reason-details summary { line-height: 24px; border: 0; }
 .panol-operation-modal.is-previewing .panol-operation-scope h3 { font-size: 16px; line-height: 24px; font-weight: 500; margin-bottom: 16px; }
 .panol-operation-modal.is-previewing .panol-operation-diff-list { gap: 16px; margin-bottom: 16px; line-height: 24px; }
 .panol-operation-modal.is-previewing .panol-operation-reason-details { line-height: 24px; margin-bottom: 16px; }
 html[data-theme="blue"] .panol-operation-modal .modal-footer .btn-primary { --bs-btn-bg: #c54dff; --bs-btn-border-color: #c54dff; --bs-btn-hover-bg: #ad38e6; --bs-btn-hover-border-color: #ad38e6; }
+html[data-theme="blue"] .panol-operation-modal.is-previewing .modal-footer .btn-primary { --bs-btn-bg: #a539dc; --bs-btn-border-color: #a539dc; --bs-btn-hover-bg: #c54dff; --bs-btn-hover-border-color: #c54dff; }
 .panol-catalog-card .form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
 .panol-catalog-page .panol-catalog-toolbar .panol-context-switch { margin-left: 6px; }
 .panol-catalog-card .panol-card-header > div { display: grid; gap: 4px; }
