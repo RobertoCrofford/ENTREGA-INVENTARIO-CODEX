@@ -512,6 +512,7 @@ if (page) {
         searchTimer = window.setTimeout(() => loadPage(1, { quiet: true }), 180);
     });
     [locationFilter, stateFilter].forEach((control) => control?.addEventListener('change', () => {
+        window.clearTimeout(searchTimer);
         clearSelection();
         updateFilterBadge();
         updateExportUrl();
@@ -570,12 +571,6 @@ if (page) {
             else selected.delete(key);
             syncSelectAll();
             updateSelectionToolbar();
-        }
-        const filter = event.target.closest('#ubicacion, #estado');
-        if (filter) {
-            clearSelection();
-            updateFilterBadge();
-            loadPage(1, { quiet: true });
         }
     });
 
