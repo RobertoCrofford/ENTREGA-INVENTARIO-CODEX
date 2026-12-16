@@ -722,7 +722,7 @@ html[data-theme="blue"] .panol-student-result:not(.is-warning) { border-color: #
 .panol-student-result .panol-student-actions { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .panol-student-actions .btn { min-height: 44px; }
 @media (max-width: 575.98px) {
-    .panol-catalog-card .panol-catalog-search-row { padding: 13px 12px 11px; }
+    .panol-catalog-card .panol-catalog-search-row { padding: 12px; }
     .panol-student-result { grid-template-columns: minmax(0, 1fr); }
     .panol-student-result > strong,
     .panol-student-result > p,
@@ -1133,11 +1133,11 @@ html[data-theme="blue"] .panol-operation-modal .modal-footer .btn-primary { --bs
     .panol-catalog-card .panol-catalog-table colgroup { display: none; }
     .panol-catalog-card .panol-catalog-table thead { display: none; }
     .panol-catalog-card .panol-catalog-table tbody { display: grid; }
-    .panol-catalog-card .panol-catalog-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 12px; border-top: 0; border-bottom: 1px solid var(--line); }
+    .panol-catalog-card .panol-catalog-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 12px; }
     .panol-catalog-card .panol-catalog-table tbody td { min-width: 0; padding: 0; border: 0; }
     .panol-catalog-card .panol-catalog-table .panol-catalog-material-col { grid-column: 1; grid-row: 1; }
     .panol-catalog-page[data-can-manage="true"] .panol-catalog-table .panol-catalog-material-col { padding-left: 34px; }
-    .panol-catalog-card .panol-catalog-table .panol-select-col { position: absolute; top: 12px; left: 12px; }
+    .panol-catalog-card .panol-catalog-table .panol-select-col { position: absolute; top: 14px; left: 12px; }
     .panol-catalog-card .panol-mobile-location { display: inline; }
     .panol-catalog-card .panol-catalog-table .panol-location-col,
     .panol-catalog-card .panol-catalog-table .panol-state-col,
@@ -1150,7 +1150,6 @@ html[data-theme="blue"] .panol-operation-modal .modal-footer .btn-primary { --bs
     .panol-catalog-page[data-can-manage="true"] .panol-catalog-row-actions { padding-left: 34px; }
     .panol-catalog-card .panol-catalog-actions { display: flex; justify-content: flex-start; gap: 6px; }
     .panol-catalog-card .panol-row-detail { font-size: .875rem; }
-    .panol-catalog-card .panol-subtle { max-width: none; font-size: .875rem; line-height: 1.25rem; }
+    .panol-catalog-card .panol-subtle { max-width: 200px; font-size: .875rem; line-height: 1.25rem; }
 }
-.panol-catalog-page .panol-row-menu > .btn { color: var(--text); border-color: var(--line); }
 
