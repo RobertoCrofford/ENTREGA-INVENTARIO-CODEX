@@ -995,6 +995,7 @@ body:has(.panol-operation-modal.show) .modal-backdrop { background: #000; opacit
 .panol-students-page .panol-student-loan-list { margin: 10px 0 0; padding-left: 20px; }
 .panol-students-page .panol-student-result .panol-student-actions { grid-column: 2; grid-row: 1; align-self: end; }
 .panol-students-page .panol-student-response.is-current { color: var(--text); background: var(--surface-raised); border-color: var(--accent-soft); }
+.panol-students-page .panol-student-response:not(.panol-student-result) { padding: 14px 14px 26px; }
 .panol-context-modal .modal-dialog { width: min(620px, calc(100vw - 20px)); max-width: 620px; }
 .panol-context-modal .modal-content { color: var(--text); background: var(--surface-card); border: 1px solid var(--line); border-radius: 10px; }
 .panol-context-modal .modal-header, .panol-context-modal .modal-footer { padding: 18px 22px; border-color: var(--line); }
@@ -1003,13 +1004,22 @@ body:has(.panol-operation-modal.show) .modal-backdrop { background: #000; opacit
 .panol-context-modal .form-label { display: block; margin: 0 0 4px; font-size: .75rem; font-weight: 700; }
 .panol-context-modal .form-select, .panol-context-modal .btn, .panol-context-modal .btn-close { min-height: 44px; }
 .panol-context-modal .btn-close { min-width: 44px; margin: 0; }
+.panol-students-context-modal .modal-header { justify-content: space-between; }
+.panol-students-context-close { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; color: var(--accent-soft); background: transparent; border: 1px solid #9268a7; border-radius: 8px; font-size: 1.1rem; line-height: 1; }
+.panol-students-context-close:hover { background: var(--surface-hover); }
+.panol-students-context-close:focus-visible { outline: 3px solid #f4c542; outline-offset: 2px; }
 body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity: .6667; }
 @media (max-width: 767.98px) {
     .panol-students-page > .panol-heading { margin-bottom: 12px; }
-    .panol-students-page > .panol-section-toolbar { gap: 0 20px; margin: 12px 0 16px; }
+    .panol-students-page > .panol-heading h1 { font-size: 1.5rem; }
+    .panol-students-page .panol-student-summary { font-weight: 400; }
+    .panol-students-page .panol-student-summary > strong { font-weight: 700; }
+    .panol-students-page > .panol-section-toolbar { gap: 0 20px; margin: 16px 0 16px; }
     .panol-students-page .panol-tabs { gap: 20px; }
-    .panol-students-page .panol-context-switch { flex-basis: 100%; justify-content: flex-start; padding-inline: 6px; }
-    .panol-context-modal .modal-dialog { margin: auto; }
+    .panol-students-page .panol-context-switch { flex-basis: 100%; justify-content: flex-start; padding-inline: 6px; font-weight: 400; }
+    .panol-students-context-modal .modal-dialog { width: calc(100vw - 38px); margin: auto; }
+    .panol-students-context-modal .modal-dialog-centered { min-height: 100%; }
+    .panol-students-context-modal .modal-body { padding: 32px 22px 20px; }
     .panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .panol-students-page .panol-student-result .panol-student-actions { grid-column: 1; grid-row: auto; flex-direction: column; align-items: stretch; margin: 0; }
 }

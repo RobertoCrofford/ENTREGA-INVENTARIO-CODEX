@@ -20,11 +20,17 @@
 
 @if(($contextCount ?? 1) > 1)
     @php($availableContexts = app(\App\Services\Panol\PanolContextService::class)->membershipsFor(auth()->user()))
-    <div class="modal fade panol-context-modal" id="panol-context-modal" data-panol-context-modal tabindex="-1" aria-labelledby="panol-context-title" aria-hidden="true">
+    <div class="modal fade panol-context-modal {{ ($activeSection ?? '') === 'students' ? 'panol-students-context-modal' : '' }}" id="panol-context-modal" data-panol-context-modal tabindex="-1" aria-labelledby="panol-context-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
             <form method="POST" action="{{ route('panoles.context.select') }}">
                 @csrf
-                <div class="modal-header"><h2 class="modal-title" id="panol-context-title">Cambiar pañol</h2><button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-header"><h2 class="modal-title" id="panol-context-title">Cambiar pañol</h2>
+                    @if(($activeSection ?? '') === 'students')
+                        <button class="panol-students-context-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar">×</button>
+                    @else
+                        <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    @endif
+                </div>
                 <div class="modal-body">
                     <label class="form-label" for="panol-context-select">Pañoles autorizados</label>
                     <select class="form-select" id="panol-context-select" name="panol_id" required>
