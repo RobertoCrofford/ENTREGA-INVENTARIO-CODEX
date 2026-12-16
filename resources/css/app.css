@@ -1040,12 +1040,13 @@ body:has(.panol-operation-modal.show) .modal-backdrop { background: #000; opacit
 body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity: .6667; }
 @media (max-width: 767.98px) {
     .panol-students-page > .panol-heading { margin-bottom: 12px; }
+    .panol-students-page .panol-eyebrow { font-size: 11px; line-height: 16.5px; letter-spacing: .08em; }
     .panol-students-page > .panol-heading h1 { font-size: 1.5rem; }
     .panol-students-page .panol-student-summary { font-weight: 400; }
     .panol-students-page .panol-student-summary > strong { font-weight: 700; }
     .panol-students-page > .panol-section-toolbar { gap: 0 18px; margin: 22px 0 16px; }
     .panol-students-page .panol-tabs { gap: 18px; }
-    .panol-students-page .panol-context-switch { flex-basis: 100%; justify-content: flex-start; padding-inline: 6px; font-weight: 400; }
+    .panol-students-page .panol-context-switch { flex-basis: 100%; justify-content: flex-start; padding-inline: 5px 6px; font-weight: 400; }
     .panol-students-context-modal .modal-dialog { width: calc(100vw - 38px); margin: auto; }
     .panol-students-context-modal .modal-dialog-centered { min-height: 100%; }
     .panol-students-context-modal .modal-body { padding: 20px 22px; }
