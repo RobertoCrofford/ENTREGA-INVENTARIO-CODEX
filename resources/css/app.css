@@ -942,7 +942,7 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
     .panol-admin-page .panol-admin-card:has(.panol-admin-record) .panol-admin-card-header { flex-direction: column; align-items: flex-start; gap: 12px; }
     .panol-admin-page .panol-admin-actions { gap: 6px; }
     .panol-admin-page .panol-admin-actions > .btn { flex: 1 1 auto; }
-    .panol-admin-modal .panol-admin-member { min-height: 68px; }
+    .panol-admin-modal .panol-admin-member { min-height: 68px; flex-direction: column; align-items: flex-start; gap: 0; }
     .panol-admin-modal .modal-dialog { width: calc(100vw - 38px); }
     .panol-admin-modal .modal-dialog-centered { min-height: 100%; }
     .panol-admin-modal .modal-header, .panol-admin-modal .modal-footer { padding: 18px 22px; }
