@@ -501,6 +501,8 @@ html[data-theme="blue"] .panol-circulation-page .panol-circulation-followup-summ
 .panol-circulation-due[hidden] { display: none !important; }
 html[data-theme="blue"] .panol-student-result:not(.is-warning) { border-color: #346592; border-radius: 7px; background: #0a2445; }
 @media (prefers-reduced-motion: reduce) {
+    .app-content > .panol-page { animation: none; }
+    .panol-catalog-page .panol-catalog-card { transform: none; }
     .app-content > .panol-circulation-page { animation: none; }
     .panol-circulation-page > :is(.panol-breadcrumb, .panol-heading, .panol-toolbar, .panol-operation-modes) { transform: translateZ(0); }
     .panol-circulation-page > .panol-heading { position: relative; z-index: 1; }
