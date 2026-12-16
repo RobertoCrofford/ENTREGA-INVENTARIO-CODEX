@@ -1105,6 +1105,10 @@ html[data-theme="blue"] .panol-operation-modal.is-previewing .modal-footer .btn-
 .panol-catalog-page .panol-catalog-card .panol-card-header small { line-height: 20px; }
 .panol-catalog-page .panol-catalog-filters .form-label,
 .panol-catalog-page .panol-catalog-table thead th { font-weight: 700; font-size: 12px; line-height: 18px; }
+@media (min-width: 768px) {
+    .panol-catalog-page .panol-catalog-filters { gap: 14px; }
+    .panol-catalog-page .panol-catalog-filters .form-select { height: 44px; }
+}
 .panol-catalog-page .panol-catalog-card .panol-status { padding: 4px 8px; border-radius: 5px; }
 .panol-catalog-page .panol-catalog-card .panol-row-detail { width: 106px; min-height: 44px; height: 44px; padding: 6px 12px; font-size: 16px; line-height: 24px; font-weight: 650; }
 @media (max-width: 767.98px) {
