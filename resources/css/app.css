@@ -924,6 +924,10 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-admin-close:focus-visible { outline: 3px solid #f4c542; outline-offset: 2px; }
 .panol-admin-warning { padding: 12px 14px; border-left: 4px solid #f4c542; border-radius: 5px; background: #4d3a17; color: #fff; }
 .panol-admin-modal .modal-footer .btn { min-height: 44px; }
+.panol-admin-modal .modal-footer { gap: 8px; }
+.panol-admin-modal .modal-footer > * { margin: 0; }
+.panol-admin-modal .form-label { font-size: 12px; line-height: 18px; font-weight: 700; margin-bottom: 4px; }
+.panol-admin-member { margin-bottom: 8px; }
 @media (max-width: 767.98px) {
     .panol-admin-page > .panol-heading { margin-bottom: 12px; }
     .panol-admin-page > .panol-heading h1 { font-size: 1.5rem; }
@@ -931,7 +935,12 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
     .panol-admin-page .panol-tabs { gap: 18px; }
     .panol-admin-page .panol-context-switch { flex-basis: 100%; justify-content: flex-start; padding-inline: 6px; }
     .panol-admin-page .panol-admin-card:has(.panol-admin-record) .panol-admin-card-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+    .panol-admin-page .panol-admin-card-header h2 { line-height: 28px; }
     .panol-admin-page .panol-admin-actions { gap: 6px; }
+    .panol-admin-modal .modal-dialog { width: calc(100vw - 38px); }
+    .panol-admin-modal .modal-dialog-centered { min-height: 100%; }
+    .panol-admin-modal .modal-header, .panol-admin-modal .modal-footer { padding: 18px 22px; }
+    .panol-admin-modal .modal-body { padding: 20px 22px; }
 }
 
 /* Catálogo de Pañol: distribución de la ficha y de la vista previa. */
