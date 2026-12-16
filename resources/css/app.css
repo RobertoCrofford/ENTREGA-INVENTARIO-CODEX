@@ -1049,7 +1049,8 @@ body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity:
     .panol-students-context-modal .modal-dialog { width: calc(100vw - 38px); margin: auto; }
     .panol-students-context-modal .modal-dialog-centered { min-height: 100%; }
     .panol-students-context-modal .modal-body { padding: 20px 22px; }
-    .panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 12px 14px; }
+    .panol-students-page .panol-student-summary > strong { margin-bottom: 8px; }
+    .panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 12px 14px; }
     .panol-students-page .panol-student-result.is-warning { background: #4d3a17; border: 0; border-left: 4px solid #f2c14e; }
     .panol-students-page .panol-student-result .panol-student-actions { grid-column: 1; grid-row: auto; flex-direction: column; align-items: stretch; margin: 0; }
 }
