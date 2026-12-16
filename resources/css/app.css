@@ -1031,8 +1031,9 @@ body:has(.panol-operation-modal.show) .modal-backdrop { background: #000; opacit
 .panol-students-context-close { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; color: var(--accent-soft); background: transparent; border: 1px solid #9268a7; border-radius: 8px; font-size: 1.1rem; line-height: 1; }
 .panol-students-context-close:hover { background: var(--surface-hover); }
 .panol-students-context-close:focus-visible { outline: 3px solid #f4c542; outline-offset: 2px; }
-.panol-students-context-modal .form-label { font-size: 12px; line-height: 18px; font-weight: 700; }
-.panol-students-context-modal .modal-footer { gap: 8px; }
+.panol-students-context-modal .form-label { font-size: 12px; line-height: 18px; font-weight: 700; margin: 12px 0 0; }
+.panol-students-context-modal .modal-title { font-size: 20px; line-height: 24px; font-weight: 500; }
+.panol-students-context-modal .modal-footer { gap: 10px; }
 .panol-students-context-modal .modal-footer > * { margin: 0; }
 body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity: .6667; }
 @media (max-width: 767.98px) {
@@ -1046,8 +1047,7 @@ body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity:
     .panol-students-context-modal .modal-dialog { width: calc(100vw - 38px); margin: auto; }
     .panol-students-context-modal .modal-dialog-centered { min-height: 100%; }
     .panol-students-context-modal .modal-body { padding: 20px 22px; }
-    .panol-students-context-modal .modal-body .form-label { margin-top: 12px; }
-    .panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr); gap: 23px; padding: 12px 14px; }
+    .panol-students-page .panol-student-result { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 12px 14px; }
     .panol-students-page .panol-student-result.is-warning { background: #4d3a17; border: 0; border-left: 4px solid #f2c14e; }
     .panol-students-page .panol-student-result .panol-student-actions { grid-column: 1; grid-row: auto; flex-direction: column; align-items: stretch; margin: 0; }
 }
