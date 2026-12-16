@@ -952,7 +952,7 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-catalog-page .panol-catalog-toolbar .panol-context-switch { margin-left: 0; }
 .panol-catalog-filters { gap: 12px; }
 .panol-catalog-filter-title .btn[hidden] { display: none; }
-.panol-catalog-card .panol-catalog-search-row { padding: 12px 20px; border-bottom: 0; }
+.panol-catalog-card .panol-catalog-search-row { padding: 14px 20px; border-bottom: 0; }
 .panol-catalog-card .panol-card-header { background: var(--surface-card); }
 .panol-catalog-card .panol-catalog-table thead th { background: var(--surface-card); }
 .panol-catalog-card .panol-status { white-space: nowrap; }
