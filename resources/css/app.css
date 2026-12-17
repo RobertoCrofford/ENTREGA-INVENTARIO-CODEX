@@ -519,6 +519,9 @@ html[data-theme="blue"] .panol-circulation-page .panol-circulation-followup-summ
 .panol-return-condition-note > strong { display: block; }
 .panol-circulation-page .panol-return-condition-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (max-width: 767.98px) {
+    .panol-circulation-page .panol-heading-actions { display: block; width: 44px; }
+    .panol-circulation-page .panol-student-result { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center; }
+    .panol-circulation-page .panol-student-result[hidden] { display: none; }
     .panol-circulation-page .panol-counter-followup-close { display: inline-flex; margin-bottom: 12px; }
     .panol-circulation-page .panol-heading { position: relative; }
     .panol-circulation-page .panol-heading-actions { position: absolute; top: 8px; right: 0; }
