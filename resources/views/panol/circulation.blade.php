@@ -8,9 +8,18 @@
     <header class="panol-heading">
         <div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Mostrador</h1><p>Registra préstamos y devoluciones por alumno y material.</p></div>
         <div class="panol-heading-actions">
+            <details class="panol-counter-mobile-actions">
+                <summary class="btn btn-outline-primary">Acciones del mostrador</summary>
+                <div class="panol-counter-mobile-menu">
+                    <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Historial</a>
+                    <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a>
+                    <button class="btn btn-outline-primary" type="button" data-open-counter-followup>Seguimiento</button>
+                </div>
+            </details>
             <details class="panol-card panol-circulation-followup" data-circulation-followup>
-                <summary class="btn btn-outline-primary panol-circulation-followup-summary" aria-label="Seguimiento de préstamos e incidencias" title="Seguimiento"><i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">Seguimiento</span></summary>
-                <div class="panol-circulation-followup-body" role="region" aria-label="Préstamos abiertos e incidencias">
+                <summary class="btn btn-outline-primary panol-circulation-followup-summary" aria-label="Seguimiento de préstamos e incidencias" title="Seguimiento">Seguimiento</summary>
+                <div class="panol-circulation-followup-body" role="region" tabindex="-1" aria-label="Préstamos abiertos e incidencias">
+                    <button class="btn btn-outline-primary panol-counter-followup-close" type="button" data-close-counter-followup>Cerrar seguimiento</button>
                     <section class="panol-circulation-loans" aria-labelledby="loans-title" data-open-loan-list>
                         <h3 id="loans-title">Préstamos abiertos · {{ $openLoans->count() }}</h3>
                         @forelse($openLoans as $loan)
@@ -153,6 +162,35 @@
 @endsection
 
 @push('scripts')
+<script>
+(() => {
+    const root = document.querySelector('.panol-circulation-page');
+    const menu = root?.querySelector('.panol-counter-mobile-actions');
+    const followup = root?.querySelector('[data-circulation-followup]');
+    if (!menu || !followup) return;
+    menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !menu.open) return;
+        event.preventDefault();
+        menu.open = false;
+        (matchMedia('(max-width: 767.98px)').matches ? menu.querySelector('summary') : followup.querySelector('summary')).focus();
+    });
+    menu.querySelector('[data-open-counter-followup]').addEventListener('click', () => {
+        menu.open = false;
+        followup.open = true;
+        followup.querySelector('.panol-circulation-followup-body').focus();
+    });
+    followup.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !followup.open) return;
+        event.preventDefault();
+        followup.open = false;
+        (matchMedia('(max-width: 767.98px)').matches ? menu.querySelector('summary') : followup.querySelector('summary')).focus();
+    });
+    followup.querySelector('[data-close-counter-followup]').addEventListener('click', () => {
+        followup.open = false;
+        menu.querySelector('summary').focus();
+    });
+})();
+</script>
 <script>
 (() => {
     const root = document.querySelector('.panol-circulation-page');

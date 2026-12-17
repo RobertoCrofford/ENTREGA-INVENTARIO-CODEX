@@ -485,6 +485,19 @@ html[data-theme="blue"] .panol-circulation-page .btn:disabled { color: #c3d0df; 
 .panol-circulation-followup-summary::-webkit-details-marker { display: none; }
 .panol-circulation-followup-summary::marker { content: ""; }
 .panol-circulation-followup-summary:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+.panol-circulation-page .panol-counter-mobile-actions { display: none; }
+.panol-circulation-page > .panol-breadcrumb { margin-bottom: 8px; }
+.panol-circulation-page > .panol-heading p { display: none; }
+.panol-circulation-page .panol-heading-actions > .panol-circulation-followup { order: 3; flex: 0 0 auto; }
+.panol-circulation-page .panol-circulation-workflow { gap: 8px; }
+.panol-circulation-page .panol-circulation-card { padding: 12px 18px; }
+.panol-circulation-page .panol-circulation-card:has([data-student-result]:not([hidden])) .panol-student-lookup,
+.panol-circulation-page .panol-circulation-card:has([data-student-result]:not([hidden])) #student-rut-help,
+.panol-circulation-page .panol-circulation-card:has([data-return-student-result]:not([hidden])) [data-return-search-student],
+.panol-circulation-page .panol-circulation-card:has([data-return-student-result]:not([hidden])) #return-rut-help { display: none; }
+.panol-circulation-page .panol-student-result { margin-top: 0; }
+.panol-circulation-page .panol-counter-followup-close { display: none; }
+.panol-circulation-page .panol-circulation-followup-summary { width: auto; padding-inline: 14px; }
 html[data-theme="blue"] .panol-circulation-page .panol-circulation-followup-summary:not(:hover):not(:focus-visible) { background-color: transparent; }
 .panol-circulation-followup-body { position: absolute; z-index: 20; top: calc(100% + 8px); right: 0; width: min(520px, calc(100vw - 28px)); max-height: min(70vh, 650px); overflow-y: auto; padding: 14px 18px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--surface-card); box-shadow: 0 12px 32px rgb(0 0 0 / 35%); }
 .panol-circulation-followup-body .panol-circulation-loans, .panol-circulation-followup-body .panol-circulation-incidents { min-width: 0; margin: 0; overflow: visible; border: 0; border-radius: 0; background: transparent; }
@@ -498,6 +511,24 @@ html[data-theme="blue"] .panol-circulation-page .panol-circulation-followup-summ
 .panol-return-condition-note { padding: 12px 14px; margin: 12px 0 0; color: #fff; background: #4d3a17; border-left: 4px solid #f2c14e; border-radius: 7px; line-height: 1.42; }
 .panol-return-condition-note[hidden] { display: none !important; }
 .panol-return-condition-note > strong { display: block; }
+.panol-circulation-page .panol-return-condition-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 767.98px) {
+    .panol-circulation-page .panol-counter-followup-close { display: inline-flex; margin-bottom: 12px; }
+    .panol-circulation-page .panol-heading { position: relative; }
+    .panol-circulation-page .panol-heading-actions { position: absolute; top: 8px; right: 0; }
+    .panol-circulation-page .panol-heading-actions > a,
+    .panol-circulation-page .panol-circulation-followup:not([open]) { display: none; }
+    .panol-circulation-page .panol-counter-mobile-actions { display: block; }
+    .panol-circulation-page .panol-counter-mobile-actions > summary { width: 44px; height: 44px; overflow: hidden; font-size: 0; display: grid; place-items: center; list-style: none; }
+    .panol-circulation-page .panol-counter-mobile-actions > summary::after { content: '•••'; font-size: 14px; }
+    .panol-circulation-page .panol-counter-mobile-actions > summary::-webkit-details-marker { display: none; }
+    .panol-circulation-page .panol-counter-mobile-menu,
+    .panol-circulation-page .panol-circulation-followup[open] { position: absolute; top: 50px; right: 0; z-index: 20; }
+    .panol-circulation-page .panol-counter-mobile-menu { top: 50px; display: grid; gap: 6px; padding: 10px; background: var(--surface-card); border: 1px solid var(--line); border-radius: 8px; }
+    .panol-circulation-page .panol-circulation-followup[open] > summary { display: none; }
+    .panol-circulation-page .panol-circulation-followup[open] .panol-circulation-followup-body { position: static; width: min(340px, calc(100vw - 28px)); }
+    .panol-circulation-page .panol-return-condition-fields { grid-template-columns: minmax(0, 1fr); }
+}
 .panol-circulation-due[hidden] { display: none !important; }
 html[data-theme="blue"] .panol-student-result:not(.is-warning) { border-color: #346592; border-radius: 7px; background: #0a2445; }
 @media (prefers-reduced-motion: reduce) {
