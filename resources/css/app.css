@@ -920,7 +920,8 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-admin-page .panol-admin-event { margin: 0 0 10px; }
 .panol-admin-page .panol-admin-event small { display: inline-block; margin-top: 4px; font-size: .875rem; }
 .panol-admin-modal .modal-header { justify-content: space-between; }
-.panol-admin-modal .panol-admin-blocked { padding: 12px; background: #4b2933; }
+.panol-admin-modal .panol-admin-blocked { padding: 12px; background: #4b2933; margin-bottom: 0; }
+.panol-admin-modal .panol-admin-blocked p { margin: 0 0 16px; }
 .panol-admin-close { width: 44px; height: 44px; display: inline-grid; place-items: center; padding: 0; color: var(--accent-soft); background: transparent; border: 1px solid #9268a7; border-radius: 8px; font-size: 1.1rem; line-height: 1; }
 .panol-admin-close:hover { background: var(--surface-hover); }
 .panol-admin-close:focus-visible { outline: 3px solid #f4c542; outline-offset: 2px; }

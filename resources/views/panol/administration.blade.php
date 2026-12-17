@@ -137,7 +137,16 @@
                     <div class="modal-body">
                         @if(old('_panel') === 'archive' && $errors->any())<div class="alert alert-danger" role="alert">{{ $errors->first() }}</div>@endif
                         @if(! $selectedPanol->archive_allowed)
-                            <div class="panol-admin-blocked" role="alert"><strong>Archivo bloqueado</strong><p>Hay {{ $selectedPanol->prestamos_abiertos }} {{ $selectedPanol->prestamos_abiertos === 1 ? 'préstamo abierto' : 'préstamos abiertos' }} y {{ $selectedPanol->incidencias_abiertas }} {{ $selectedPanol->incidencias_abiertas === 1 ? 'incidencia pendiente' : 'incidencias pendientes' }}. Resuelve los pendientes antes de archivar.</p></div>
+                            @php
+                                $pendingArchive = collect();
+                                if ($selectedPanol->prestamos_abiertos > 0) {
+                                    $pendingArchive->push($selectedPanol->prestamos_abiertos.' '.($selectedPanol->prestamos_abiertos === 1 ? 'préstamo abierto' : 'préstamos abiertos'));
+                                }
+                                if ($selectedPanol->incidencias_abiertas > 0) {
+                                    $pendingArchive->push($selectedPanol->incidencias_abiertas.' '.($selectedPanol->incidencias_abiertas === 1 ? 'incidencia pendiente' : 'incidencias pendientes'));
+                                }
+                            @endphp
+                            <div class="panol-admin-blocked" role="alert"><strong>Archivo bloqueado</strong><p>Hay {{ $pendingArchive->join(' y ') }}. Resuelve los pendientes antes de archivar.</p></div>
                         @else
                             <p>Se archivará <strong>{{ $selectedPanol->nombre }}</strong> y se deshabilitarán sus accesos operativos.</p>
                         @endif
