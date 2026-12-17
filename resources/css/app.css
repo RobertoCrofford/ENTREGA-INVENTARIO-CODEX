@@ -1095,6 +1095,7 @@ body:has(.panol-context-modal.show) .modal-backdrop { background: #000; opacity:
 .panol-operation-modal.is-previewing .btn-close { box-sizing: border-box; flex: 0 0 44px; width: 44px; height: 44px; }
 .panol-operation-modal.is-previewing .modal-footer { gap: 10px; }
 .panol-operation-modal.is-previewing .panol-operation-reason-details summary { line-height: 24px; border: 0; }
+.panol-operation-modal.is-previewing .panol-operation-reason-details summary::after { line-height: 0; }
 .panol-operation-modal.is-previewing .panol-operation-scope h3 { font-size: 16px; line-height: 24px; font-weight: 500; margin-bottom: 16px; }
 .panol-operation-modal.is-previewing .panol-operation-diff-list { gap: 16px; margin-bottom: 16px; line-height: 24px; }
 .panol-operation-modal.is-previewing .panol-operation-reason-details { line-height: 24px; margin-bottom: 16px; }
