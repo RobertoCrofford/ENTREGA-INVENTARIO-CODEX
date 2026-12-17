@@ -944,6 +944,8 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-admin-modal .panol-admin-blocked { border-left-color: #ff8192; }
 @media (max-width: 767.98px) {
     .panol-admin-page > .panol-heading { margin-bottom: 12px; }
+    .panol-admin-page > .panol-breadcrumb ol { gap: 9.84px; }
+    .panol-admin-page > .panol-breadcrumb li + li::before { padding-right: 9.84px; }
     .panol-admin-page > .panol-heading h1 { font-size: 1.5rem; }
     .panol-admin-page > .panol-section-toolbar { gap: 0 18px; margin: 22px 0 16px; }
     .panol-admin-page .panol-tabs { gap: 18px; }
