@@ -938,6 +938,9 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-admin-page .panol-admin-card-header h2 { font-size: 20px; line-height: 24px; font-weight: 500; }
 .panol-admin-modal .panol-admin-member { margin-bottom: 16px; min-height: 44px; }
 .panol-admin-modal .panol-admin-member:has(+ form) { margin-bottom: 0; }
+@media (min-width: 768px) {
+    .panol-admin-modal .panol-admin-member { gap: 4.375px; }
+}
 .panol-admin-modal .modal-title { font-size: 20px; line-height: 24px; font-weight: 500; }
 .panol-admin-modal .modal-footer { gap: 10px; }
 .panol-admin-modal .form-label { margin: 12px 0 0; }
