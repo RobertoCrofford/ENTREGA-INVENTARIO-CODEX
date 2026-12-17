@@ -488,11 +488,11 @@ html[data-theme="blue"] .panol-circulation-page .btn:disabled { color: #c3d0df; 
 .panol-circulation-page .panol-counter-mobile-actions { display: none; }
 .panol-circulation-page > .panol-breadcrumb { margin-bottom: 8px; }
 .panol-circulation-page > .panol-heading p { display: none; }
-.panol-circulation-page > .panol-section-toolbar { margin: 12px 0 8px; }
+.panol-circulation-page > .panol-section-toolbar { margin: 12px 0 6px; }
 .panol-circulation-page .panol-tabs { gap: 6px; }
 .panol-circulation-page .panol-tabs a { padding: 0 20px; color: var(--muted); font-weight: 700; text-decoration: none; border-bottom: 3px solid transparent; }
 .panol-circulation-page .panol-tabs a[aria-current] { color: var(--accent-soft); border-bottom-color: var(--accent); }
-.panol-circulation-page > .panol-operation-modes { margin: 0 0 14px; }
+.panol-circulation-page > .panol-operation-modes { margin: 0 0 8px; }
 .panol-circulation-page .panol-heading-actions > .panol-circulation-followup { order: 3; flex: 0 0 auto; }
 .panol-circulation-page .panol-circulation-workflow { gap: 8px; }
 .panol-circulation-page .panol-circulation-card { padding: 12px 18px; }

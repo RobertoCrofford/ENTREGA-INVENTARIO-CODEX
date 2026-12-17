@@ -9,7 +9,7 @@
         <div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Mostrador</h1><p>Registra préstamos y devoluciones por alumno y material.</p></div>
         <div class="panol-heading-actions">
             <details class="panol-counter-mobile-actions">
-                <summary class="btn btn-outline-primary">Acciones del mostrador</summary>
+                <summary class="btn btn-outline-primary" aria-label="Acciones del mostrador">Acciones del mostrador</summary>
                 <div class="panol-counter-mobile-menu">
                     <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Historial</a>
                     <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a>
