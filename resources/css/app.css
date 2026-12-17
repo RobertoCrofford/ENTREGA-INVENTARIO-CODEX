@@ -1154,6 +1154,8 @@ html[data-theme="blue"] .panol-operation-modal.is-previewing .modal-footer .btn-
     .panol-catalog-page .panol-eyebrow { font-size: 11px; line-height: 16.5px; letter-spacing: .08em; }
     .panol-catalog-page .panol-catalog-toolbar .panol-context-switch { flex-basis: 100%; width: 100%; justify-content: flex-start; padding-inline: 6px; margin: 0; }
     .panol-catalog-page .panol-catalog-card .panol-card-header { min-height: 72px; padding: 12px; align-items: center; background: transparent; }
+    .panol-catalog-page .panol-catalog-card .panol-card-header h2 { position: relative; top: -2px; }
+    .panol-catalog-page .panol-catalog-card .panol-card-header small { position: relative; top: 1px; }
     .panol-catalog-page .panol-catalog-search-row .form-control { position: relative; top: 1px; }
     .panol-catalog-page > .panol-breadcrumb ol { gap: 9.84px; }
     .panol-catalog-page > .panol-breadcrumb li + li::before { padding-right: 9.84px; }
