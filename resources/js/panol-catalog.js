@@ -368,6 +368,7 @@ if (page) {
 
     const openOperation = (action, targets, sourceButton, row = null) => {
         if (!operationModal || !targets.length) return;
+        document.querySelector('[data-operation-close]').textContent = 'Cancelar';
         focusReturn = sourceButton?.closest('.dropdown')?.querySelector('[data-bs-toggle="dropdown"]') || sourceButton;
         operation = { action, targets, confirmUrl: null };
         resetOperationState();
@@ -660,6 +661,7 @@ if (page) {
             const { data } = await postJson(operation.confirmUrl, {});
             renderScope(data.alcance, data.estado);
             if (data.estado === 'confirmed') {
+                document.querySelector('[data-operation-close]').textContent = 'Cerrar';
                 document.querySelector('[data-operation-title]').textContent = 'Resultado de cambios';
                 operationConfirmButton.hidden = true;
                 operationPreviewButton.hidden = true;
