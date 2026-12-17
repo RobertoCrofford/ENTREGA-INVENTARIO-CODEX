@@ -917,8 +917,9 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-admin-page .panol-admin-record .panol-admin-muted { margin-bottom: 0; }
 .panol-admin-page .panol-admin-card .form-label { display: block; margin: 0; font-size: 1rem; font-weight: 400; }
 .panol-admin-page .panol-admin-card .form-select, .panol-admin-modal .form-select { background-repeat: no-repeat; }
-.panol-admin-page .panol-admin-event { margin: 0 0 10px; }
-.panol-admin-page .panol-admin-event small { display: inline-block; margin-top: 4px; font-size: .875rem; }
+.panol-admin-page .panol-admin-card:has(#audit-panol) > .panol-admin-muted { margin-bottom: 0 !important; font-size: 12px; line-height: 18px; }
+.panol-admin-page .panol-admin-event { margin: 0 0 16px; }
+.panol-admin-page .panol-admin-event small { display: inline; margin: 0; font-size: .875rem; }
 .panol-admin-modal .modal-header { justify-content: space-between; }
 .panol-admin-modal .panol-admin-blocked { padding: 12px; background: #4b2933; margin-bottom: 0; }
 .panol-admin-modal .panol-admin-blocked p { margin: 0 0 16px; }
