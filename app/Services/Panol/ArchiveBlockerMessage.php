@@ -11,7 +11,7 @@ final class ArchiveBlockerMessage
             $items[] = $loans.($loans === 1 ? ' préstamo abierto' : ' préstamos abiertos');
         }
         if ($incidents > 0) {
-            $items[] = $incidents.($incidents === 1 ? ' incidencia pendiente' : ' incidencias pendientes');
+            $items[] = $incidents === 1 ? 'una incidencia pendiente' : $incidents.' incidencias pendientes';
         }
         if ($items === []) {
             return '';
