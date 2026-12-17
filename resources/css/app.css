@@ -1138,6 +1138,8 @@ html[data-theme="blue"] .panol-operation-modal.is-previewing .modal-footer .btn-
     .panol-catalog-page .panol-heading-actions { flex: 0 0 44px; }
     .panol-catalog-page .panol-catalog-toolbar { gap: 0 20px; margin: 22px 0 16px; }
     .panol-catalog-page .panol-catalog-toolbar .panol-tabs { gap: 18px; }
+    .panol-catalog-page .panol-catalog-toolbar .panol-tabs a:not([aria-current]) { color: var(--muted); border-bottom: 0; }
+    .panol-catalog-page .panol-eyebrow { font-size: 11px; line-height: 16.5px; letter-spacing: .08em; }
     .panol-catalog-page .panol-catalog-toolbar .panol-context-switch { flex-basis: 100%; width: 100%; justify-content: flex-start; padding-inline: 6px; margin: 0; }
     .panol-catalog-card .panol-card-header { min-height: 72px; padding: 12px; align-items: center; }
     .panol-catalog-card .panol-card-header small { display: block; margin-top: 4px; font-size: .8125rem; }
