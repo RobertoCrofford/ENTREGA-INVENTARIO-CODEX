@@ -14,10 +14,12 @@ use App\Models\PanolUnit;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Panol\CirculationService;
+use App\Services\Panol\PanolAdministrationService;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -94,6 +96,90 @@ class PanolCirculationTest extends TestCase
         $stored = Carbon::createFromFormat('Y-m-d H:i:s', $loan->fresh()->vence_at, 'UTC')->setTimezone('America/Santiago');
         $this->assertSame('2026-12-10 18:00', $stored->format('Y-m-d H:i'));
         $this->assertFalse($this->circulation->unitAvailable($unit->fresh()));
+    }
+
+    public function test_checkout_rechecks_archived_panol_after_loading_the_route_model(): void
+    {
+        $student = $this->student('11.111.111-1');
+        $unit = $this->unit('AF-DEMO-004', 'SN-0007');
+        $stalePanol = Panol::query()->findOrFail($this->panol->id);
+
+        app(PanolAdministrationService::class)->archive($this->panol, $this->administrator());
+
+        try {
+            $this->circulation->checkout($stalePanol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+                ['tipo' => 'unidad', 'id' => $unit->id],
+            ]);
+            $this->fail('Un checkout con un pañol archivado debe rechazarse dentro de la transacción.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('panol_prestamos', 0);
+            $this->assertSame(1, DB::table('panoles')->where('id', $this->panol->id)->where('activo', false)->count());
+        }
+    }
+
+    public function test_checkout_rechecks_revoked_membership_inside_the_transaction(): void
+    {
+        $student = $this->student('11.111.111-1');
+        $unit = $this->unit('AF-DEMO-004', 'SN-0007');
+        $stalePanol = Panol::query()->findOrFail($this->panol->id);
+        app(PanolAdministrationService::class)->revokeProfile($this->panol, $this->operator->id, $this->administrator());
+
+        try {
+            $this->circulation->checkout($stalePanol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+                ['tipo' => 'unidad', 'id' => $unit->id],
+            ]);
+            $this->fail('Un checkout tras revocar la membresía debe rechazarse dentro de la transacción.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('panol_prestamos', 0);
+            $this->assertTrue($this->panol->fresh()->activo);
+        }
+    }
+
+    public function test_archive_is_blocked_when_checkout_wins_the_panol_lock(): void
+    {
+        $student = $this->student('11.111.111-1');
+        $unit = $this->unit('ARCHIVE-001', 'SERIAL-ARCHIVE-001');
+        $loan = $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+            ['tipo' => 'unidad', 'id' => $unit->id],
+        ]);
+
+        try {
+            app(PanolAdministrationService::class)->archive($this->panol, $this->administrator());
+            $this->fail('El archivo debe informar el préstamo confirmado.');
+        } catch (DomainException $exception) {
+            $this->assertStringContainsString('1 préstamo abierto', $exception->getMessage());
+        }
+        $this->assertTrue($this->panol->fresh()->activo);
+        $this->assertSame('open', $loan->fresh()->estado);
+        $this->assertDatabaseMissing('bitacora', ['accion' => 'archivar_panol', 'panol_id' => $this->panol->id]);
+    }
+
+    public function test_archive_remains_blocked_after_return_with_open_incident(): void
+    {
+        $student = $this->student('11.111.111-1');
+        $unit = $this->unit('ARCHIVE-002', 'SERIAL-ARCHIVE-002');
+        $loan = $this->circulation->checkout($this->panol, $student, $this->operator, '2026-12-10T18:00', (string) Str::uuid(), [
+            ['tipo' => 'unidad', 'id' => $unit->id],
+        ]);
+        $this->circulation->returnLoan($this->panol, $loan, $this->operator, (string) Str::uuid(), 'incidencia', 'Daño sintético.');
+
+        try {
+            app(PanolAdministrationService::class)->archive($this->panol, $this->administrator());
+            $this->fail('Una incidencia pendiente debe bloquear el archivo.');
+        } catch (DomainException $exception) {
+            $this->assertStringContainsString('1 incidencia pendiente', $exception->getMessage());
+            $this->assertTrue($this->panol->fresh()->activo);
+        }
+    }
+
+    public function test_revocation_invalidates_an_existing_session_on_the_next_request(): void
+    {
+        $this->actingAs($this->operator)->get(route('panoles.catalog', $this->panol))
+            ->assertOk()->assertSessionHas('panol.context_slug', $this->panol->slug);
+
+        app(PanolAdministrationService::class)->revokeProfile($this->panol, $this->operator->id, $this->administrator());
+
+        $this->get(route('panoles.catalog', $this->panol))->assertForbidden()->assertSessionMissing('panol.context_slug');
     }
 
     public function test_rejects_relative_and_normalized_dates_and_accepts_exact_future_datetime(): void
@@ -274,6 +360,15 @@ class PanolCirculationTest extends TestCase
     private function student(string $rut): PanolStudent
     {
         return $this->circulation->registerStudent($this->panol, $this->operator, $rut, 'Andrea Fuentes Soto');
+    }
+
+    private function administrator(): User
+    {
+        return User::query()->create([
+            'rol_id' => Role::query()->where('codigo', Role::SUPERADMIN)->firstOrFail()->id,
+            'name' => 'Superadministrador sintético', 'email' => 'admin-circulacion@example.test',
+            'username' => 'admin-circulacion', 'password' => 'Password1234', 'activo' => true, 'debe_cambiar_password' => false,
+        ]);
     }
 
     private function unit(string $code, string $serial, string $availability = 'disponible', ?int $assetId = null): PanolUnit

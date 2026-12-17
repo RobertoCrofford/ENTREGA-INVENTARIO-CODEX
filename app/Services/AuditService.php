@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 
 class AuditService
 {
-    public function record(?User $user, string $action, string $entityType, int|string|null $entityId, array $before = [], array $after = [], ?string $reason = null, string $result = 'exitoso', bool $notify = true): void
+    public function record(?User $user, string $action, string $entityType, int|string|null $entityId, array $before = [], array $after = [], ?string $reason = null, string $result = 'exitoso', bool $notify = true, ?int $panolId = null, ?string $correlationId = null): void
     {
         $before = $this->withoutSensitiveValues($before);
         $after = $this->withoutSensitiveValues($after);
@@ -19,8 +19,9 @@ class AuditService
             'antes_json' => $before ? json_encode($before, JSON_THROW_ON_ERROR) : null,
             'despues_json' => $after ? json_encode($after, JSON_THROW_ON_ERROR) : null,
             'motivo' => $reason,
-            'ip' => request()?->ip(), 'user_agent' => request()?->userAgent(), 'correlation_id' => (string) Str::uuid(),
-            'resultado' => $result, 'creado_at' => now(),
+            'ip' => request()?->ip(), 'user_agent' => request()?->userAgent(), 'correlation_id' => $correlationId ?? (string) Str::uuid(),
+            'panol_id' => $panolId,
+            'resultado' => $result, 'creado_at' => $panolId === null ? now() : now('UTC'),
         ]);
 
         if (! $notify) {
@@ -68,7 +69,11 @@ class AuditService
      */
     private function withoutSensitiveValues(array $values): array
     {
-        $sensitive = ['password', 'password_confirmation', 'remember_token', 'token', 'secret', 'api_key'];
+        $sensitive = [
+            'password', 'password_confirmation', 'remember_token', 'token', 'secret', 'api_key',
+            'rut', 'rut_cifrado', 'rut_busqueda', 'nombre_alumno', 'alumno_nombre',
+            'archivo_ruta', 'ruta_archivo', 'archivo_nombre', 'nombre_archivo', 'archivo_original',
+        ];
 
         foreach ($values as $key => $value) {
             if (in_array(strtolower((string) $key), $sensitive, true)) {

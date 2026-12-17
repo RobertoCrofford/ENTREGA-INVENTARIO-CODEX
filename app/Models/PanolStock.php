@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['panol_id', 'material_id', 'ubicacion_id', 'cantidad', 'disponibilidad', 'identidad_origen', 'importacion_origen_id'])]
+#[Fillable(['panol_id', 'material_id', 'ubicacion_id', 'cantidad', 'disponibilidad', 'identidad_origen', 'importacion_origen_id', 'retirado_at', 'retirado_por', 'motivo_baja'])]
 class PanolStock extends Model
 {
     protected $table = 'panol_saldos';

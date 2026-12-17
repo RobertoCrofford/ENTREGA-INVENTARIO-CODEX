@@ -81,15 +81,16 @@
                 @can('consultar-inventario')<a class="sidebar-link @if(request()->routeIs('repairs.*')) active @endif" href="{{ route('repairs.index') }}"><i class="bi bi-tools"></i>Reparaciones</a>
                 <a class="sidebar-link @if(request()->routeIs('warehouses.*')) active @endif" href="{{ route('warehouses.index') }}"><i class="bi bi-building"></i>Bodega</a>@endcan
                 @if(request()->routeIs('panoles.*'))
-                    @can('panol.tiene-acceso')<a class="sidebar-link active" href="{{ route('panoles.index') }}"><i class="bi bi-box-seam"></i>Pañol</a>@endcan
+                    @can('panol.tiene-acceso')<a class="sidebar-link @if(!request()->routeIs('panoles.admin.*')) active @endif" href="{{ route('panoles.index') }}"><i class="bi bi-box-seam"></i>Pañol</a>@endcan
                 @endif
                 <a class="sidebar-link @if(request()->routeIs('help.*')) active @endif" href="{{ route('help.index') }}"><i class="bi bi-question-circle"></i>Ayuda</a>
             </nav>
-            @canany(['administrar-usuarios', 'ver-bitacora'])
+            @canany(['administrar-usuarios', 'ver-bitacora', 'panol.administrar'])
                 <div class="sidebar-section mt-4">Administración</div>
                 <nav class="sidebar-nav">
                     @can('administrar-usuarios')<a class="sidebar-link @if(request()->routeIs('users.*')) active @endif" href="{{ route('users.index') }}"><i class="bi bi-people"></i>Usuarios</a>@endcan
                     @can('administrar-usuarios')<a class="sidebar-link @if(request()->routeIs('system-status.*')) active @endif" href="{{ route('system-status.index') }}"><i class="bi bi-activity"></i>Estado del sistema</a>@endcan
+                    @canany(['panol.administrar', 'ver-bitacora'])<a class="sidebar-link @if(request()->routeIs('panoles.admin.*')) active @endif" href="{{ route('panoles.admin.index') }}"><i class="bi bi-gear" aria-hidden="true"></i>Administración de pañoles</a>@endcanany
                     @can('ver-bitacora')<a class="sidebar-link @if(request()->routeIs('audit-logs.*')) active @endif" href="{{ route('audit-logs.index') }}"><i class="bi bi-journal-text"></i>Bitácora</a>@endcan
                 </nav>
             @endcanany

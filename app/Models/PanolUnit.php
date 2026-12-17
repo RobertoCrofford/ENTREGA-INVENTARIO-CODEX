@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['panol_id', 'material_id', 'ubicacion_id', 'activo_institucional_id', 'codigo_instituto', 'serial', 'estado_material', 'comentario', 'disponibilidad', 'identidad_origen', 'importacion_origen_id'])]
+#[Fillable(['panol_id', 'material_id', 'ubicacion_id', 'activo_institucional_id', 'codigo_instituto', 'serial', 'estado_material', 'comentario', 'disponibilidad', 'identidad_origen', 'importacion_origen_id', 'retirado_at', 'retirado_por', 'motivo_baja'])]
 class PanolUnit extends Model
 {
     protected $table = 'panol_unidades';

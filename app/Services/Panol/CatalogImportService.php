@@ -17,6 +17,7 @@ use DomainException;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use JsonException;
@@ -32,6 +33,7 @@ class CatalogImportService
 
     public function preview(Panol $panol, UploadedFile $file, User $actor): PanolImport
     {
+        Gate::forUser($actor)->authorize('panol.importar', $panol);
         if (strtolower($file->getClientOriginalExtension()) !== 'xlsx' || ! $file->isValid()) {
             throw new DomainException('Selecciona un archivo XLSX válido.');
         }
@@ -57,6 +59,7 @@ class CatalogImportService
 
         try {
             return DB::transaction(function () use ($panol, $actor, $uuid, $safeName, $path, $workbook): PanolImport {
+                $panol = $this->lockAuthorizedPanol($panol->id, $actor, 'panol.importar');
                 $import = PanolImport::query()->create([
                     'uuid' => $uuid,
                     'panol_id' => $panol->id,
@@ -84,7 +87,7 @@ class CatalogImportService
     public function resolve(PanolImport $import, PanolImportRow $row, string $action, User $actor, ?int $assetId = null): PanolImport
     {
         DB::transaction(function () use ($import, $row, $action, $actor, $assetId): void {
-            Panol::query()->whereKey($import->panol_id)->lockForUpdate()->firstOrFail();
+            $this->lockAuthorizedPanol($import->panol_id, $actor, 'panol.confirmar');
             $lockedImport = PanolImport::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
             if ($lockedImport->estado === 'confirmed') {
                 throw new DomainException('La importación ya fue confirmada.');
@@ -166,7 +169,7 @@ class CatalogImportService
             $classified = $this->classify($lockedImport->panol, $currentData, collect($allRows)->keyBy(fn ($candidate) => $candidate->hoja.'|'.$candidate->fila)->all());
             $this->saveRows($lockedImport, $classified);
             $this->updateSummary($lockedImport);
-            $this->audit->record($actor, 'resolver', 'panol_importacion', $lockedImport->id, after: ['fila' => $locked->fila, 'accion' => $action], reason: 'Resolución manual de una fila de importación.', notify: false);
+            $this->audit->record($actor, 'resolver', 'panol_importacion', $lockedImport->id, after: ['fila' => $locked->fila, 'accion' => $action], reason: 'Resolución manual de una fila de importación.', notify: false, panolId: $lockedImport->panol_id);
         });
 
         return $import->refresh();
@@ -176,7 +179,7 @@ class CatalogImportService
     {
         try {
             return DB::transaction(function () use ($import, $actor): array {
-                Panol::query()->whereKey($import->panol_id)->lockForUpdate()->firstOrFail();
+                $this->lockAuthorizedPanol($import->panol_id, $actor, 'panol.confirmar');
                 $locked = PanolImport::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
                 if ($locked->estado === 'confirmed') {
                     return ['status' => 'confirmed', 'idempotent' => true];
@@ -189,7 +192,7 @@ class CatalogImportService
                 $workbook = $this->reader->read(Storage::disk('local')->path($locked->archivo_ruta));
                 if (! hash_equals($locked->contenido_revision, $this->fingerprint($workbook['rows']))) {
                     $locked->forceFill(['estado' => 'needs_review'])->save();
-                    $this->audit->record($actor, 'confirmar', 'panol_importacion', $locked->id, before: ['estado' => 'ready'], after: ['estado' => 'needs_review'], reason: 'El contenido del archivo requiere una nueva revisión.', notify: false);
+                    $this->audit->record($actor, 'confirmar', 'panol_importacion', $locked->id, before: ['estado' => 'ready'], after: ['estado' => 'needs_review'], reason: 'El contenido del archivo requiere una nueva revisión.', notify: false, panolId: $locked->panol_id);
 
                     return ['status' => 'needs_review', 'idempotent' => false];
                 }
@@ -233,34 +236,63 @@ class CatalogImportService
                     'confirmado_at' => now(),
                 ])->save();
 
-                $this->audit->record($actor, 'confirmar', 'panol_importacion', $locked->id, before: ['estado' => 'ready'], after: ['estado' => 'confirmed', 'filas' => count($classified)], reason: 'Importación de catálogo confirmada.', notify: false);
+                $this->audit->record($actor, 'confirmar', 'panol_importacion', $locked->id, before: ['estado' => 'ready'], after: ['estado' => 'confirmed', 'filas' => count($classified)], reason: 'Importación de catálogo confirmada.', notify: false, panolId: $locked->panol_id);
 
                 return ['status' => 'confirmed', 'idempotent' => false];
             }, attempts: 3);
         } catch (QueryException $exception) {
             $message = mb_strtolower($exception->getMessage());
             $assetConstraint = str_contains($message, 'panol_unidades.activo_institucional_id') || str_contains($message, 'panol_unidades_activo_institucional_id_unique');
-            if (! $assetConstraint) {
+            $codeConstraint = str_contains($message, 'panol_unidades.codigo_instituto_canonico') || str_contains($message, 'panol_unidades_codigo_instituto_canonico_unique');
+            if (! $assetConstraint && ! $codeConstraint) {
                 throw $exception;
             }
 
-            DB::transaction(function () use ($import, $actor): void {
-                Panol::query()->whereKey($import->panol_id)->lockForUpdate()->firstOrFail();
+            DB::transaction(function () use ($import, $actor, $assetConstraint, $codeConstraint): void {
+                $this->lockAuthorizedPanol($import->panol_id, $actor, 'panol.confirmar');
                 $locked = PanolImport::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
                 if ($locked->estado === 'confirmed') {
                     return;
                 }
-                foreach ($locked->rows()->whereNotNull('activo_resuelto_id')->get() as $row) {
-                    $review = $row->revision_json ?? [];
-                    $review['reasons'] = array_values(array_unique([...(array) ($review['reasons'] ?? []), 'asset_link_collision']));
-                    $row->forceFill(['revision_json' => $review, 'resultado' => 'review'])->save();
+                if ($assetConstraint) {
+                    foreach ($locked->rows()->whereNotNull('activo_resuelto_id')->get() as $row) {
+                        $review = $row->revision_json ?? [];
+                        $review['reasons'] = array_values(array_unique([...(array) ($review['reasons'] ?? []), 'asset_link_collision']));
+                        $row->forceFill(['revision_json' => $review, 'resultado' => 'review'])->save();
+                    }
+                }
+                if ($codeConstraint) {
+                    foreach ($locked->rows()->get() as $row) {
+                        $code = $this->optionalIdentifier(($row->datos_json ?? [])['Codigo Instituto'] ?? null);
+                        $canonical = CatalogText::canonicalInstitutionCode($code);
+                        if ($canonical === null) {
+                            continue;
+                        }
+                        $conflict = PanolUnit::query()->where('codigo_instituto_canonico', $canonical)
+                            ->where(fn ($query) => $query->where('panol_id', '<>', $locked->panol_id)->orWhere('identidad_origen', '<>', (string) $row->clave_fila))->exists();
+                        if (! $conflict) {
+                            continue;
+                        }
+                        $review = $row->revision_json ?? [];
+                        $review['errors'] = array_values(array_unique([...(array) ($review['errors'] ?? []), 'duplicate_catalog_code']));
+                        $row->forceFill(['revision_json' => $review, 'resultado' => 'blocked'])->save();
+                    }
                 }
                 $this->updateSummary($locked);
-                $this->audit->record($actor, 'confirmar', 'panol_importacion', $locked->id, before: ['estado' => 'ready'], after: ['estado' => 'needs_review'], reason: 'La coincidencia institucional requiere conciliación.', notify: false);
+                $reason = $codeConstraint ? 'Un código institucional quedó ocupado por otra operación; el lote requiere corrección.' : 'La coincidencia institucional requiere conciliación.';
+                $this->audit->record($actor, 'confirmar', 'panol_importacion', $locked->id, before: ['estado' => 'ready'], after: ['estado' => $locked->estado], reason: $reason, notify: false, panolId: $locked->panol_id);
             });
 
             return ['status' => 'needs_review', 'idempotent' => false];
         }
+    }
+
+    private function lockAuthorizedPanol(int $panolId, User $actor, string $ability): Panol
+    {
+        $panol = Panol::query()->whereKey($panolId)->lockForUpdate()->firstOrFail();
+        Gate::forUser($actor)->authorize($ability, $panol);
+
+        return $panol;
     }
 
     private function classify(Panol $panol, array $rows, array $stored): array
@@ -315,6 +347,9 @@ class CatalogImportService
             }
             if ($category === '' || $model === '') {
                 $errors[] = 'missing_material';
+            }
+            if ($code !== null && ! CatalogText::hasPortableInstitutionCode($code)) {
+                $errors[] = 'invalid_institutional_code';
             }
             foreach (['Bodega' => 120, 'Codigo Instituto' => 100, 'Categoria' => 120, 'Marca' => 120, 'Modelo' => 180, 'Serial' => 180, 'Estado' => 120, 'Comentario' => 10_000] as $field => $maxLength) {
                 if (mb_strlen((string) ($data[$field] ?? '')) > $maxLength) {
@@ -595,6 +630,7 @@ class CatalogImportService
         return PanolMaterial::query()->firstOrCreate(
             ['panol_id' => $panol->id, 'clave_normalizada' => $key],
             [
+                'nombre_visible' => trim((string) $data['Categoria']),
                 'categoria' => trim((string) $data['Categoria']),
                 'marca' => $this->nullableText($data['Marca'] ?? null),
                 'modelo' => trim((string) $data['Modelo']),
@@ -615,8 +651,9 @@ class CatalogImportService
 
     private function existingUnitConflict(Panol $panol, ?string $code, ?string $serial, ?string $identity): ?string
     {
-        $byCode = $code === null ? null : PanolUnit::query()->where('panol_id', $panol->id)->whereRaw('LOWER(codigo_instituto) = ?', [$this->canonicalIdentifier($code)])->first();
-        if ($byCode && ($identity === null || $byCode->identidad_origen !== $identity)) {
+        $canonicalCode = CatalogText::canonicalInstitutionCode($code);
+        $byCode = $canonicalCode === null ? null : PanolUnit::query()->where('codigo_instituto_canonico', $canonicalCode)->first();
+        if ($byCode && ($byCode->panol_id !== $panol->id || $identity === null || $byCode->identidad_origen !== $identity)) {
             return 'code';
         }
         $bySerial = $serial === null ? null : PanolUnit::query()->where('panol_id', $panol->id)->whereRaw('LOWER(serial) = ?', [$this->canonicalIdentifier($serial)])->get();

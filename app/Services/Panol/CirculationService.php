@@ -15,6 +15,7 @@ use App\Services\AuditService;
 use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 class CirculationService
@@ -62,7 +63,7 @@ class CirculationService
         $hash = $this->rutHash($rut);
 
         return DB::transaction(function () use ($panol, $actor, $rut, $name, $hash): PanolStudent {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $lockedPanol = $this->lockAuthorizedPanol($panol, $actor, 'panol.operar_prestamos');
             $student = PanolStudent::query()->where('panol_id', $panol->id)->where('rut_busqueda', $hash)->lockForUpdate()->first();
             if ($student) {
                 if (mb_strtolower($student->nombre) !== mb_strtolower($name)) {
@@ -75,7 +76,7 @@ class CirculationService
                 'panol_id' => $panol->id, 'rut_cifrado' => $rut, 'rut_busqueda' => $hash,
                 'nombre' => $name, 'registrado_por' => $actor->id,
             ]);
-            app(AuditService::class)->record($actor, 'registrar_alumno', 'panol_alumno', $student->id, after: ['alumno_id' => $student->id], reason: 'Registro de alumno en padrón del pañol.', notify: false);
+            app(AuditService::class)->record($actor, 'registrar_alumno', 'panol_alumno', $student->id, after: ['alumno_id' => $student->id], reason: 'Registro de alumno en padrón del pañol.', notify: false, panolId: $panol->id);
 
             return $student;
         });
@@ -110,7 +111,7 @@ class CirculationService
         $contentHash = $this->fingerprint(['alumno' => $student->id, 'vence_at' => $dueAt->utc()->toISOString(), 'items' => $items]);
 
         return DB::transaction(function () use ($panol, $student, $actor, $dueAt, $idempotencyKey, $items, $contentHash): PanolLoan {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $lockedPanol = $this->lockAuthorizedPanol($panol, $actor, 'panol.operar_prestamos');
             $existing = PanolLoan::query()->where('panol_id', $panol->id)->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
             if ($existing) {
                 if (! hash_equals($existing->contenido_hash, $contentHash)) {
@@ -169,7 +170,7 @@ class CirculationService
                     'serial_snapshot' => $entry['type'] === 'unit' ? $entry['record']->serial : null,
                 ]);
             }
-            app(AuditService::class)->record($actor, 'registrar_prestamo', 'panol_prestamo', $loan->id, after: ['alumno_id' => $student->id, 'items' => count($locked), 'vence_at' => $dueAt->utc()->toISOString()], reason: 'Entrega de material registrada en el pañol.', notify: false);
+            app(AuditService::class)->record($actor, 'registrar_prestamo', 'panol_prestamo', $loan->id, after: ['alumno_id' => $student->id, 'items' => count($locked), 'vence_at' => $dueAt->utc()->toISOString()], reason: 'Entrega de material registrada en el pañol.', notify: false, panolId: $panol->id);
 
             return $loan->load('items');
         });
@@ -187,7 +188,7 @@ class CirculationService
         $contentHash = $this->fingerprint(['loan_id' => $loan->id, 'condition' => $condition, 'detail' => $condition === 'incidencia' ? $incidentDetail : null]);
 
         return DB::transaction(function () use ($panol, $loan, $actor, $idempotencyKey, $condition, $incidentDetail, $contentHash): PanolReturn {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $lockedPanol = $this->lockAuthorizedPanol($panol, $actor, 'panol.operar_prestamos');
             $existing = PanolReturn::query()->where('panol_id', $panol->id)->where('idempotency_key', $idempotencyKey)->lockForUpdate()->first();
             if ($existing) {
                 if (! hash_equals($existing->contenido_hash, $contentHash)) {
@@ -226,7 +227,7 @@ class CirculationService
             if (! $stillOpen) {
                 $loan->forceFill(['estado' => 'closed', 'cerrado_at' => $this->now()->utc()->format('Y-m-d H:i:s')])->save();
             }
-            app(AuditService::class)->record($actor, 'registrar_devolucion', 'panol_devolucion', $return->id, after: ['prestamo_id' => $loan->id, 'items' => $openItems->count(), 'condicion' => $condition], reason: $condition === 'utilizable' ? 'Devolución íntegra en condición utilizable.' : 'Devolución recibida con incidencia; disponibilidad retenida.', notify: false);
+            app(AuditService::class)->record($actor, 'registrar_devolucion', 'panol_devolucion', $return->id, after: ['prestamo_id' => $loan->id, 'items' => $openItems->count(), 'condicion' => $condition], reason: $condition === 'utilizable' ? 'Devolución íntegra en condición utilizable.' : 'Devolución recibida con incidencia; disponibilidad retenida.', notify: false, panolId: $panol->id);
 
             return $return;
         });
@@ -239,19 +240,27 @@ class CirculationService
             throw new DomainException('Describe la resolución en un máximo de 500 caracteres.');
         }
         DB::transaction(function () use ($panol, $incident, $actor, $resolution): void {
-            Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            $this->lockAuthorizedPanol($panol, $actor, 'panol.resolver_incidencias');
             $incident = PanolIncident::query()->where('panol_id', $panol->id)->whereKey($incident->id)->lockForUpdate()->firstOrFail();
             if ($incident->estado !== 'open') {
                 throw new DomainException('La incidencia ya fue resuelta.');
             }
             $incident->forceFill(['estado' => 'resolved', 'resuelta_por' => $actor->id, 'resuelta_at' => $this->now()->utc(), 'resolucion' => $resolution])->save();
-            app(AuditService::class)->record($actor, 'liberar_material_panol', 'panol_incidencia', $incident->id, before: ['estado' => 'open'], after: ['estado' => 'resolved', 'material_utilizable' => true], reason: 'Operador autorizado confirmó condición utilizable para liberar el material.', notify: false);
+            app(AuditService::class)->record($actor, 'liberar_material_panol', 'panol_incidencia', $incident->id, before: ['estado' => 'open'], after: ['estado' => 'resolved', 'material_utilizable' => true], reason: 'Operador autorizado confirmó condición utilizable para liberar el material.', notify: false, panolId: $panol->id);
         });
+    }
+
+    private function lockAuthorizedPanol(Panol $panol, User $actor, string $ability): Panol
+    {
+        $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+        Gate::forUser($actor)->authorize($ability, $lockedPanol);
+
+        return $lockedPanol;
     }
 
     public function availableQuantity(PanolStock $stock): int
     {
-        if ($stock->disponibilidad !== 'disponible') {
+        if ($stock->disponibilidad !== 'disponible' || $stock->retirado_at !== null) {
             return 0;
         }
         $loaned = PanolLoanItem::query()->where('saldo_id', $stock->id)->whereColumn('devuelta', '<', 'cantidad')->sum(DB::raw('cantidad - devuelta'));
@@ -263,7 +272,7 @@ class CirculationService
 
     public function unitAvailable(PanolUnit $unit): bool
     {
-        return $unit->disponibilidad === 'disponible' && $unit->activo_institucional_id === null
+        return $unit->disponibilidad === 'disponible' && $unit->retirado_at === null && $unit->activo_institucional_id === null
             && ! $this->unitHasActiveLoan($unit->id) && ! $this->unitHasIncident($unit->id);
     }
 
@@ -276,7 +285,7 @@ class CirculationService
         $quarantined = $ids ? PanolIncident::query()->join('panol_prestamo_items', 'panol_prestamo_items.id', '=', 'panol_incidencias.prestamo_item_id')
             ->whereIn('panol_prestamo_items.unidad_id', $ids)->where('panol_incidencias.estado', 'open')->pluck('panol_prestamo_items.unidad_id')->map(fn ($id) => (int) $id)->flip() : collect();
 
-        return $units->mapWithKeys(fn (PanolUnit $unit) => [$unit->id => $unit->disponibilidad === 'disponible'
+        return $units->mapWithKeys(fn (PanolUnit $unit) => [$unit->id => $unit->disponibilidad === 'disponible' && $unit->retirado_at === null
             && $unit->activo_institucional_id === null && ! $loaned->has($unit->id) && ! $quarantined->has($unit->id)])->all();
     }
 
@@ -292,7 +301,7 @@ class CirculationService
             ->selectRaw('panol_prestamo_items.saldo_id, SUM(panol_prestamo_items.cantidad) as quantity')->groupBy('panol_prestamo_items.saldo_id')->pluck('quantity', 'panol_prestamo_items.saldo_id') : collect();
 
         return $stocks->mapWithKeys(function (PanolStock $stock) use ($loaned, $quarantined): array {
-            $available = $stock->disponibilidad === 'disponible'
+            $available = $stock->disponibilidad === 'disponible' && $stock->retirado_at === null
                 ? max(0, (int) $stock->cantidad - (int) ($loaned[$stock->id] ?? 0) - (int) ($quarantined[$stock->id] ?? 0))
                 : 0;
 

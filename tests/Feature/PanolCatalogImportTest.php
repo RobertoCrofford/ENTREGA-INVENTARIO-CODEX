@@ -12,9 +12,11 @@ use App\Models\PanolUnit;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\Panol\CatalogImportService;
+use App\Services\Panol\CatalogManagementService;
 use App\Services\Panol\CirculationService;
 use Database\Seeders\DatabaseSeeder;
 use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +53,7 @@ class PanolCatalogImportTest extends TestCase
             'panol_id' => $this->panol->id,
             'user_id' => $this->actor->id,
             'puede_consultar' => true,
+            'puede_gestionar_catalogo' => true,
             'puede_importar' => true,
             'puede_confirmar_importacion' => true,
             'puede_descargar' => true,
@@ -78,6 +81,39 @@ class PanolCatalogImportTest extends TestCase
         $this->assertSame(['INST-100', 'INST-200'], $units->pluck('codigo_instituto')->all());
         $this->assertSame(['00X9Qa', '00X9Qa'], $units->pluck('serial')->all());
         $this->assertNotSame($units[0]->identidad_origen, $units[1]->identidad_origen);
+    }
+
+    public function test_material_rename_survives_reimport_without_creating_duplicate_inventory(): void
+    {
+        $imports = app(CatalogImportService::class);
+        $row = $this->unitRow('00001234', 'SN-REIMPORT-1');
+        $firstImport = $this->preview($imports, [$row]);
+        $this->assertSame('ready', $firstImport->estado);
+        $this->assertSame('confirmed', $imports->confirm($firstImport, $this->actor)['status']);
+
+        $unit = PanolUnit::query()->where('panol_id', $this->panol->id)->firstOrFail();
+        $sourceIdentity = $unit->identidad_origen;
+        $materialKey = $unit->material->clave_normalizada;
+        $rename = app(CatalogManagementService::class)->preview(
+            $this->panol,
+            $this->actor,
+            'renombrar',
+            [['type' => 'unit', 'id' => $unit->id]],
+            ['nombre_visible' => 'Kit audiovisual renombrado'],
+            'Ajuste sintético de nombre visible.',
+        );
+        $this->assertSame('confirmed', app(CatalogManagementService::class)->confirm($this->panol, $rename, $this->actor)['status']);
+
+        $secondImport = $this->preview($imports, [$row]);
+        $this->assertSame('ready', $secondImport->estado);
+        $this->assertSame('confirmed', $imports->confirm($secondImport, $this->actor)['status']);
+        $unit->refresh()->load('material');
+
+        $this->assertSame(1, PanolUnit::query()->where('panol_id', $this->panol->id)->count());
+        $this->assertSame($sourceIdentity, $unit->identidad_origen);
+        $this->assertSame($materialKey, $unit->material->clave_normalizada);
+        $this->assertSame('Kit audiovisual renombrado', $unit->material->nombre_visible);
+        $this->assertDatabaseHas('bitacora', ['correlation_id' => $rename->uuid, 'panol_id' => $this->panol->id, 'accion' => 'renombrar_material_panol']);
     }
 
     public function test_serial_only_collision_remains_pending_and_cannot_merge_units(): void
@@ -256,6 +292,7 @@ class PanolCatalogImportTest extends TestCase
 
     public function test_excel_correction_during_open_loan_does_not_restore_unit_availability(): void
     {
+        $this->grantCirculationAccess();
         $imports = app(CatalogImportService::class);
         $circulation = app(CirculationService::class);
         $initial = $this->preview($imports, [$this->unitRow('UNIT-LOAN-CORRECTION', 'SERIAL-LOAN-CORRECTION')]);
@@ -278,6 +315,7 @@ class PanolCatalogImportTest extends TestCase
 
     public function test_excel_correction_during_quarantine_does_not_release_incident(): void
     {
+        $this->grantCirculationAccess();
         $imports = app(CatalogImportService::class);
         $circulation = app(CirculationService::class);
         $initial = $this->preview($imports, [$this->unitRow('UNIT-QUARANTINE-CORRECTION', 'SERIAL-QUARANTINE-CORRECTION')]);
@@ -319,9 +357,7 @@ class PanolCatalogImportTest extends TestCase
     {
         $this->actingAs($this->actor)
             ->get(route('panoles.index'))
-            ->assertOk()
-            ->assertSee('Selecciona un pañol')
-            ->assertSee('Pañol de Informática');
+            ->assertRedirect(route('panoles.catalog', $this->panol));
 
         $this->actingAs($this->actor)
             ->get(route('panoles.catalog', $this->panol))
@@ -391,9 +427,8 @@ class PanolCatalogImportTest extends TestCase
             ->get(route('panoles.catalog', $this->panol))
             ->assertOk()
             ->assertSee('Varios estados')
-            ->assertSee('Distribución de estados')
-            ->assertSee('1 × En revisión')
-            ->assertSee('1 × Operativo');
+            ->assertSee('Ver detalle de Cable de red')
+            ->assertSee('data-status-detail="1 × En revisión · 1 × Operativo"', false);
     }
 
     public function test_resolving_a_row_after_confirmation_is_rejected(): void
@@ -412,6 +447,21 @@ class PanolCatalogImportTest extends TestCase
         $this->assertSame('confirmed', $import->fresh()->estado);
     }
 
+    public function test_import_confirmation_rechecks_archived_panol_before_applying_rows(): void
+    {
+        $service = app(CatalogImportService::class);
+        $import = $this->preview($service, [$this->unitRow('00001234', 'SERIAL-ARCHIVE')]);
+        $this->assertSame('ready', $import->estado);
+        Panol::query()->whereKey($this->panol->id)->update(['activo' => false]);
+        try {
+            $service->confirm($import, $this->actor);
+            $this->fail('Un pañol archivado no admite confirmaciones.');
+        } catch (AuthorizationException) {
+            $this->assertDatabaseCount('panol_unidades', 0);
+            $this->assertSame('ready', $import->fresh()->estado);
+        }
+    }
+
     private function preview(CatalogImportService $service, array $rows): PanolImport
     {
         $path = $this->workbook($rows);
@@ -422,6 +472,12 @@ class PanolCatalogImportTest extends TestCase
         }
 
         return $service->preview($this->panol, $file, $this->actor);
+    }
+
+    private function grantCirculationAccess(): void
+    {
+        PanolMembership::query()->where('panol_id', $this->panol->id)->where('user_id', $this->actor->id)
+            ->update(['puede_operar_prestamos' => true, 'puede_resolver_incidencias' => true]);
     }
 
     private function unitRow(string $code, string $serial, string $location = 'Bodega 1', string $category = 'Computador', string $state = 'Operativo'): array

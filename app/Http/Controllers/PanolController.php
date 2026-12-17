@@ -7,29 +7,62 @@ use App\Models\Panol;
 use App\Models\PanolImportRow;
 use App\Models\PanolStockCondition;
 use App\Services\AuditService;
+use App\Services\Panol\CatalogQueryService;
+use App\Services\Panol\CatalogXlsxExporter;
 use App\Services\Panol\CatalogImportService;
 use App\Services\Panol\CirculationService;
+use App\Services\Panol\PanolContextService;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 use Illuminate\View\View;
 
 class PanolController extends Controller
 {
-    public function choose(Request $request): View
+    public function choose(Request $request, PanolContextService $contexts): View|RedirectResponse
     {
-        Gate::authorize('panol.tiene-acceso');
-        $panoles = Panol::query()->where('activo', true)
-            ->whereHas('memberships', fn ($query) => $query->where('user_id', $request->user()->id)->where('puede_consultar', true))
-            ->orderBy('nombre')->get();
+        $memberships = $contexts->membershipsFor($request->user());
+        $panoles = $memberships->map(fn ($membership) => $membership->panol);
+        $forceSelector = $request->boolean('selector');
 
-        return view('panol.choose', compact('panoles'));
+        if ($memberships->count() === 1) {
+            $membership = $memberships->first();
+            $contexts->remember($request, $membership->panol);
+
+            return redirect()->to($contexts->destination($membership));
+        }
+
+        if ($memberships->count() > 1 && ! $forceSelector) {
+            $lastSlug = $request->session()->get('panol.context_slug');
+            $lastMembership = $memberships->first(fn ($membership) => $membership->panol->slug === $lastSlug);
+            if ($lastMembership) {
+                $contexts->remember($request, $lastMembership->panol);
+
+                return redirect()->to($contexts->destination($lastMembership));
+            }
+            if ($lastSlug !== null) {
+                $request->session()->forget('panol.context_slug');
+            }
+        } elseif ($memberships->isEmpty()) {
+            $request->session()->forget('panol.context_slug');
+        }
+
+        return view('panol.choose', ['panoles' => $panoles, 'memberships' => $memberships]);
     }
 
-    public function catalog(Request $request, Panol $panol, CirculationService $circulation): View
+    public function selectContext(Request $request, PanolContextService $contexts): RedirectResponse
+    {
+        $data = $request->validate(['panol_id' => ['required', 'integer', 'min:1']]);
+
+        return redirect()->to($contexts->select($request, $request->user(), (int) $data['panol_id']));
+    }
+
+    public function catalog(Request $request, Panol $panol, CatalogQueryService $catalogQuery, CirculationService $circulation, PanolContextService $contexts): View
     {
         Gate::authorize('panol.consultar', $panol);
         $filters = $request->validate([
@@ -41,107 +74,84 @@ class PanolController extends Controller
         $locationId = $filters['ubicacion'] ?? null;
         $state = trim((string) ($filters['estado'] ?? ''));
 
-        $unitsQuery = $panol->units()->with(['material', 'location', 'asset']);
-        if ($locationId) {
-            $unitsQuery->where('ubicacion_id', $locationId);
-        }
-        if ($state !== '') {
-            $unitsQuery->where('estado_material', $state);
-        }
-        if ($term !== '') {
-            $unitsQuery->where(function ($query) use ($term): void {
-                $like = '%'.mb_strtolower($term).'%';
-                $query->whereRaw('LOWER(codigo_instituto) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(serial) LIKE ?', [$like])
-                    ->orWhereHas('material', fn ($material) => $material->whereRaw('LOWER(categoria) LIKE ?', [$like])->orWhereRaw('LOWER(marca) LIKE ?', [$like])->orWhereRaw('LOWER(modelo) LIKE ?', [$like]));
-            });
-        }
-
-        $stocksQuery = $panol->stocks()->with(['material', 'location', 'conditions']);
-        if ($locationId) {
-            $stocksQuery->where('ubicacion_id', $locationId);
-        }
-        if ($state !== '') {
-            $stocksQuery->whereHas('conditions', fn ($query) => $query->where('estado_material', $state));
-        }
-        if ($term !== '') {
-            $stocksQuery->whereHas('material', function ($query) use ($term): void {
-                $like = '%'.mb_strtolower($term).'%';
-                $query->whereRaw('LOWER(categoria) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(marca) LIKE ?', [$like])
-                    ->orWhereRaw('LOWER(modelo) LIKE ?', [$like]);
-            });
-        }
-
-        $rows = collect();
-        $unitRecords = $unitsQuery->limit(10_001)->get();
-        $stockRecords = $stocksQuery->limit(10_001)->get();
-        $unitAvailability = $circulation->unitAvailabilityMap($unitRecords);
-        $stockAvailability = $circulation->quantityAvailabilityMap($stockRecords);
-        foreach ($unitRecords as $unit) {
-            $unitState = $unit->estado_material ?: 'Sin estado informado';
-            $rows->push((object) [
-                'tipo' => 'Unidad',
-                'registro_id' => $unit->id,
-                'material' => $unit->material->categoria,
-                'detalle_material' => $this->materialDetail($unit->material),
-                'categoria' => $unit->material->categoria,
-                'ubicacion' => $unit->location->nombre,
-                'estado' => $unitState,
-                'estado_detalle' => $unitState,
-                'cantidad_estados' => 1,
-                'cantidad' => 1,
-                'codigo' => $unit->codigo_instituto,
-                'serial' => $unit->serial,
-                'disponibilidad' => ($unitAvailability[$unit->id] ?? false) ? 'disponible' : 'no_disponible',
-                'custodia_pendiente' => $unit->activo_institucional_id !== null,
-                'detalle' => $unit->comentario,
-            ]);
-        }
-        foreach ($stockRecords as $stock) {
-            $stateDistribution = $stock->conditions->sortBy('estado_material')->map(fn (object $item) => [
-                'estado' => $item->estado_material ?: 'Sin estado informado',
-                'cantidad' => (int) $item->cantidad,
-            ])->values();
-            $stateLabel = match ($stateDistribution->count()) {
-                0 => 'Sin estado informado',
-                1 => $stateDistribution->first()['estado'],
-                default => 'Varios estados',
-            };
-            $rows->push((object) [
-                'tipo' => 'Cantidad',
-                'registro_id' => $stock->id,
-                'material' => $stock->material->categoria,
-                'detalle_material' => $this->materialDetail($stock->material),
-                'categoria' => $stock->material->categoria,
-                'ubicacion' => $stock->location->nombre,
-                'estado' => $stateLabel,
-                'estado_detalle' => $stateDistribution->map(fn (array $item) => $item['cantidad'].' × '.$item['estado'])->implode(' · ') ?: 'Sin estado informado',
-                'cantidad_estados' => $stateDistribution->count(),
-                'cantidad' => $stock->cantidad,
-                'codigo' => null,
-                'serial' => null,
-                'disponibilidad' => ($stockAvailability[$stock->id] ?? 0) > 0 ? 'disponible' : 'no_disponible',
-                'cantidad_disponible' => $stockAvailability[$stock->id] ?? 0,
-                'custodia_pendiente' => false,
-                'detalle' => null,
-            ]);
-        }
-        $rows = $rows->sortBy(fn (object $row) => mb_strtolower($row->material.'|'.$row->ubicacion.'|'.$row->tipo))->values();
         $page = max(1, LengthAwarePaginator::resolveCurrentPage());
         $perPage = 20;
-        $catalog = new LengthAwarePaginator($rows->forPage($page, $perPage), $rows->count(), $perPage, $page, [
+        $result = $catalogQuery->page($panol, ['q' => $term, 'ubicacion' => $locationId, 'estado' => $state], $circulation, $page, $perPage);
+        $catalog = new LengthAwarePaginator($result['rows'], $result['total'], $perPage, $page, [
             'path' => LengthAwarePaginator::resolveCurrentPath(),
             'query' => $request->query(),
         ]);
 
         $locations = $panol->locations()->where('activo', true)->orderBy('nombre')->get();
         $states = collect([
-            ...$panol->units()->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
-            ...PanolStockCondition::query()->whereHas('stock', fn ($query) => $query->where('panol_id', $panol->id))->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
+            ...$panol->units()->whereNull('retirado_at')->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
+            ...PanolStockCondition::query()->whereHas('stock', fn ($query) => $query->where('panol_id', $panol->id)->whereNull('retirado_at'))->whereNotNull('estado_material')->distinct()->orderBy('estado_material')->pluck('estado_material')->all(),
         ])->unique()->values();
 
-        return view('panol.catalog', compact('panol', 'catalog', 'locations', 'states', 'term', 'locationId', 'state'));
+        $contextCount = $contexts->membershipsFor($request->user())->count();
+
+        return view('panol.catalog', compact('panol', 'catalog', 'locations', 'states', 'term', 'locationId', 'state', 'contextCount'));
+    }
+
+    public function searchCatalog(Request $request, Panol $panol, CatalogQueryService $catalogQuery, CirculationService $circulation)
+    {
+        Gate::authorize('panol.consultar', $panol);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'ubicacion' => ['nullable', 'integer'],
+            'estado' => ['nullable', 'string', 'max:120'],
+            'page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $page = max(1, (int) ($filters['page'] ?? 1));
+        $result = $catalogQuery->page($panol, $filters, $circulation, $page, 20);
+
+        return response()->json([
+            'rows' => $result['rows'],
+            'pagination' => [
+                'total' => $result['total'],
+                'current_page' => $result['current_page'],
+                'last_page' => $result['last_page'],
+                'per_page' => $result['per_page'],
+                'from' => $result['from'],
+                'to' => $result['to'],
+            ],
+        ])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function exportCatalog(Request $request, Panol $panol, CatalogQueryService $catalogQuery, CirculationService $circulation, CatalogXlsxExporter $exporter, AuditService $audit)
+    {
+        Gate::authorize('panol.descargar', $panol);
+        $filters = $request->validate([
+            'q' => ['nullable', 'string', 'max:120'],
+            'ubicacion' => ['nullable', 'integer'],
+            'estado' => ['nullable', 'string', 'max:120'],
+        ]);
+        $createdFile = null;
+        try {
+            $export = DB::transaction(function () use ($request, $panol, $catalogQuery, $circulation, $exporter, $audit, $filters, &$createdFile): array {
+                $panol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+                Gate::authorize('panol.descargar', $panol);
+                $createdFile = $exporter->create($catalogQuery->iterate($panol, $filters, $circulation));
+                $audit->record(
+                    $request->user(), 'exportar', 'panol_catalogo', null,
+                    after: ['filas' => $createdFile['rows'], 'filtros' => $catalogQuery->filters($filters), 'formato' => 'xlsx'],
+                    reason: 'Exportación autorizada del catálogo filtrado.', notify: false, panolId: $panol->id,
+                );
+
+                return $createdFile;
+            });
+        } catch (Throwable $exception) {
+            if (is_array($createdFile) && isset($createdFile['path'])) {
+                @unlink($createdFile['path']);
+            }
+
+            throw $exception;
+        }
+
+        return response()->download($export['path'], 'catalogo-'.$panol->slug.'-'.now()->format('Ymd-His').'.xlsx', [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Cache-Control' => 'private, no-store',
+        ])->deleteFileAfterSend(true);
     }
 
     public function imports(Request $request, Panol $panol): View
@@ -210,10 +220,16 @@ class PanolController extends Controller
     public function download(Panol $panol, string $uuid, AuditService $audit)
     {
         Gate::authorize('panol.descargar', $panol);
-        $import = $panol->imports()->where('uuid', $uuid)->firstOrFail();
-        $expectedPrefix = 'panol/'.$panol->id.'/imports/';
-        abort_unless(str_starts_with($import->archivo_ruta, $expectedPrefix) && str_ends_with($import->archivo_ruta, '.xlsx') && Storage::disk('local')->exists($import->archivo_ruta), 404);
-        $audit->record(request()->user(), 'descargar', 'panol_importacion', $import->id, after: ['tipo' => 'archivo_original'], reason: 'Descarga autorizada del archivo privado de importación.', notify: false);
+        $import = DB::transaction(function () use ($panol, $uuid, $audit) {
+            $lockedPanol = Panol::query()->whereKey($panol->id)->lockForUpdate()->firstOrFail();
+            Gate::authorize('panol.descargar', $lockedPanol);
+            $import = $lockedPanol->imports()->where('uuid', $uuid)->firstOrFail();
+            $expectedPrefix = 'panol/'.$lockedPanol->id.'/imports/';
+            abort_unless(str_starts_with($import->archivo_ruta, $expectedPrefix) && str_ends_with($import->archivo_ruta, '.xlsx') && Storage::disk('local')->exists($import->archivo_ruta), 404);
+            $audit->record(request()->user(), 'descargar', 'panol_importacion', $import->id, after: ['tipo' => 'archivo_original'], reason: 'Descarga autorizada del archivo privado de importación.', notify: false, panolId: $lockedPanol->id);
+
+            return $import;
+        });
 
         return Storage::disk('local')->download($import->archivo_ruta, $import->archivo_nombre, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }

@@ -15,7 +15,11 @@ use App\Http\Controllers\DashboardReportController;
 use App\Http\Controllers\InventoryMovementController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PanolCirculationController;
+use App\Http\Controllers\PanolAdministrationController;
+use App\Http\Controllers\PanolCatalogOperationController;
 use App\Http\Controllers\PanolController;
+use App\Http\Controllers\PanolStudentController;
+use App\Http\Middleware\EnsurePanolContext;
 use App\Http\Controllers\PhysicalInventoryController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\RepairController;
@@ -62,10 +66,22 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::middleware('password.changed')->group(function () {
-        Route::get('/panoles', [PanolController::class, 'choose'])->middleware('can:panol.tiene-acceso')->name('panoles.index');
-        Route::prefix('panoles/{panol:slug}')->name('panoles.')->group(function (): void {
+        Route::get('/panoles', [PanolController::class, 'choose'])->name('panoles.index');
+        Route::get('/administracion/panoles', [PanolAdministrationController::class, 'index'])->name('panoles.admin.index');
+        Route::post('/administracion/panoles', [PanolAdministrationController::class, 'storePanol'])->name('panoles.admin.store');
+        Route::post('/administracion/panoles/{panol}/accesos', [PanolAdministrationController::class, 'assignProfile'])->name('panoles.admin.access.assign');
+        Route::delete('/administracion/panoles/{panol}/accesos/{user}', [PanolAdministrationController::class, 'revokeProfile'])->name('panoles.admin.access.revoke');
+        Route::post('/administracion/panoles/{panol}/archivar', [PanolAdministrationController::class, 'archive'])->name('panoles.admin.archive');
+        Route::post('/panoles/contexto', [PanolController::class, 'selectContext'])->name('panoles.context.select');
+        Route::prefix('panoles/{panol:slug}')->name('panoles.')->middleware(EnsurePanolContext::class)->group(function (): void {
             Route::get('/', [PanolController::class, 'catalog'])->name('catalog');
+            Route::get('/catalogo/buscar', [PanolController::class, 'searchCatalog'])->name('catalog.search');
+            Route::get('/catalogo/exportar', [PanolController::class, 'exportCatalog'])->name('catalog.export');
+            Route::post('/catalogo/operaciones/preview', [PanolCatalogOperationController::class, 'preview'])->name('catalog.operations.preview');
+            Route::post('/catalogo/operaciones/{uuid}/confirm', [PanolCatalogOperationController::class, 'confirm'])->name('catalog.operations.confirm');
             Route::get('/mostrador', [PanolCirculationController::class, 'index'])->name('circulation.index');
+            Route::get('/alumnos', [PanolStudentController::class, 'index'])->name('students.index');
+            Route::post('/alumnos/consulta', [PanolStudentController::class, 'search'])->name('students.search');
             Route::post('/alumnos/buscar', [PanolCirculationController::class, 'lookupStudent'])->name('circulation.students.lookup');
             Route::post('/devoluciones/buscar', [PanolCirculationController::class, 'lookupOpenLoans'])->name('circulation.returns.lookup');
             Route::post('/alumnos', [PanolCirculationController::class, 'registerStudent'])->name('circulation.students.store');
