@@ -928,6 +928,7 @@ body:has(.panol-admin-modal.show) .modal-backdrop { background: #000; opacity: .
 .panol-admin-close:focus-visible { outline: 3px solid #f4c542; outline-offset: 2px; }
 .panol-admin-warning { padding: 12px 14px; border-left: 4px solid #f4c542; border-radius: 5px; background: #4d3a17; color: #fff; }
 .panol-admin-modal [data-admin-revoke-panel] .panol-admin-warning { margin-bottom: 12px; }
+.panol-admin-modal:has([data-admin-revoke-panel]:not([hidden])) .modal-content { filter: brightness(1); }
 .panol-admin-modal .modal-footer .btn { min-height: 44px; }
 .panol-admin-modal .modal-footer { gap: 8px; }
 .panol-admin-modal .modal-footer > * { margin: 0; }
