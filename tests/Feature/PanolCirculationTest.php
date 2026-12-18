@@ -236,6 +236,44 @@ class PanolCirculationTest extends TestCase
         $this->assertSame('open', $next->estado);
     }
 
+    public function test_student_lookup_counts_only_remaining_items_in_overdue_loans_of_active_panol(): void
+    {
+        $student = $this->student('11.111.111-1');
+        $stock = $this->stock(12);
+        $checkout = fn (string $due, int $quantity) => $this->circulation->checkout(
+            $this->panol, $student, $this->operator, $due, (string) Str::uuid(),
+            [['tipo' => 'saldo', 'id' => $stock->id, 'cantidad' => $quantity]],
+        );
+        $first = $checkout('2026-12-10T18:00', 3);
+        $checkout('2026-12-11T18:00', 2);
+        $checkout('2026-12-12T18:00', 4);
+        $first->items()->update(['devuelta' => 2]);
+        $other = Panol::query()->create(['slug' => 'otro-para-conteo', 'nombre' => 'Otro pañol', 'activo' => true, 'creado_por' => $this->operator->id]);
+        $foreign = $first->replicate(['idempotency_key']);
+        $foreign->forceFill(['panol_id' => $other->id, 'idempotency_key' => (string) Str::uuid(), 'vence_at' => '2026-12-09 18:00:00'])->save();
+        $foreign->items()->create([
+            'tipo' => 'saldo', 'saldo_id' => $stock->id, 'cantidad' => 5, 'devuelta' => 0,
+            'material_snapshot' => 'Material sintético', 'ubicacion_snapshot' => 'Otra ubicación',
+        ]);
+        $lookup = fn () => $this->actingAs($this->operator)->postJson(route('panoles.circulation.students.lookup', $this->panol), ['rut' => '11.111.111-1']);
+        $lookup()->assertOk()->assertJsonPath('overdue', false)->assertJsonPath('overdue_remaining_count', 0)->assertJsonPath('overdue_due', null);
+
+        Carbon::setTestNow('2026-12-10 21:00:00');
+        CarbonImmutable::setTestNow('2026-12-10 21:00:00');
+        $lookup()->assertOk()->assertJsonPath('overdue', true)->assertJsonPath('overdue_remaining_count', 1)->assertJsonPath('overdue_due', '10-12-2026 · 18:00');
+        try {
+            $checkout('2026-12-13T18:00', 1);
+            $this->fail('El material vencido pendiente debe bloquear la entrega.');
+        } catch (DomainException $exception) {
+            $this->assertStringContainsString('vencido', $exception->getMessage());
+        }
+        Carbon::setTestNow('2026-12-11 21:00:00');
+        CarbonImmutable::setTestNow('2026-12-11 21:00:00');
+        $lookup()->assertOk()->assertJsonPath('overdue_remaining_count', 3)->assertJsonPath('overdue_due', '10-12-2026 · 18:00');
+        $first->items()->update(['devuelta' => 3]);
+        $lookup()->assertOk()->assertJsonPath('overdue_remaining_count', 2)->assertJsonPath('overdue_due', '11-12-2026 · 18:00');
+    }
+
     public function test_quantity_is_reserved_returned_once_and_quarantined_until_authorized_resolution(): void
     {
         $student = $this->student('11.111.111-1');

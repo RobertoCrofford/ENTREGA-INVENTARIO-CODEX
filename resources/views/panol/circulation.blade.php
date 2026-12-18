@@ -8,9 +8,18 @@
     <header class="panol-heading">
         <div><span class="panol-eyebrow">{{ $panol->nombre }}</span><h1>Mostrador</h1><p>Registra préstamos y devoluciones por alumno y material.</p></div>
         <div class="panol-heading-actions">
+            <details class="panol-counter-mobile-actions">
+                <summary class="btn btn-outline-primary" aria-label="Acciones del mostrador"><i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">Acciones del mostrador</span></summary>
+                <div class="panol-counter-mobile-menu">
+                    <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Historial</a>
+                    <a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', [$panol, 'estado' => 'vencido']) }}">Vencidos</a>
+                    <button class="btn btn-outline-primary" type="button" data-open-counter-followup>Seguimiento</button>
+                </div>
+            </details>
             <details class="panol-card panol-circulation-followup" data-circulation-followup>
-                <summary class="btn btn-outline-primary panol-circulation-followup-summary" aria-label="Seguimiento de préstamos e incidencias" title="Seguimiento"><i class="bi bi-three-dots" aria-hidden="true"></i><span class="visually-hidden">Seguimiento</span></summary>
-                <div class="panol-circulation-followup-body" role="region" aria-label="Préstamos abiertos e incidencias">
+                <summary class="btn btn-outline-primary panol-circulation-followup-summary" aria-label="Seguimiento de préstamos e incidencias" title="Seguimiento">Seguimiento</summary>
+                <div class="panol-circulation-followup-body" role="region" tabindex="-1" aria-label="Préstamos abiertos e incidencias">
+                    <button class="btn btn-outline-primary panol-counter-followup-close" type="button" data-close-counter-followup>Cerrar seguimiento</button>
                     <section class="panol-circulation-loans" aria-labelledby="loans-title" data-open-loan-list>
                         <h3 id="loans-title">Préstamos abiertos · {{ $openLoans->count() }}</h3>
                         @forelse($openLoans as $loan)
@@ -54,7 +63,7 @@
                 <div class="alert alert-danger panol-operation-alert panol-student-alert" data-student-alert role="alert" hidden><strong data-student-alert-title></strong><p data-student-alert-message></p></div>
                 <div class="panol-overdue-alert" data-overdue-alert role="alert" hidden>
                     <strong>Préstamo nuevo bloqueado por atraso</strong>
-                    <p>Material pendiente · vencía el <span data-overdue-due></span>. Puedes recibir la devolución o consultar el historial.</p>
+                    <p><span data-overdue-count></span> · <span data-overdue-label></span> <span data-overdue-due></span>. Puedes recibir la devolución o consultar el historial.</p>
                     <div class="panol-overdue-actions"><button class="btn btn-outline-primary" type="button" data-overdue-return>Ir a devolver</button><a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a></div>
                 </div>
                 <div class="panol-student-register" data-student-register hidden>
@@ -156,6 +165,35 @@
 <script>
 (() => {
     const root = document.querySelector('.panol-circulation-page');
+    const menu = root?.querySelector('.panol-counter-mobile-actions');
+    const followup = root?.querySelector('[data-circulation-followup]');
+    if (!menu || !followup) return;
+    menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !menu.open) return;
+        event.preventDefault();
+        menu.open = false;
+        (matchMedia('(max-width: 767.98px)').matches ? menu.querySelector('summary') : followup.querySelector('summary')).focus();
+    });
+    menu.querySelector('[data-open-counter-followup]').addEventListener('click', () => {
+        menu.open = false;
+        followup.open = true;
+        followup.querySelector('.panol-circulation-followup-body').focus();
+    });
+    followup.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || !followup.open) return;
+        event.preventDefault();
+        followup.open = false;
+        (matchMedia('(max-width: 767.98px)').matches ? menu.querySelector('summary') : followup.querySelector('summary')).focus();
+    });
+    followup.querySelector('[data-close-counter-followup]').addEventListener('click', () => {
+        followup.open = false;
+        menu.querySelector('summary').focus();
+    });
+})();
+</script>
+<script>
+(() => {
+    const root = document.querySelector('.panol-circulation-page');
     const lookup = root?.querySelector('.panol-student-lookup');
     if (!lookup) return;
     const rut = lookup.querySelector('[name="rut"]');
@@ -241,6 +279,9 @@
         summaryStudent.textContent = selectedStudent.name;
         materialSearch.querySelectorAll('input, button').forEach((control) => { control.disabled = Boolean(data.overdue); });
         if (data.overdue) {
+            const count = Number(data.overdue_remaining_count);
+            root.querySelector('[data-overdue-count]').textContent = count === 1 ? '1 material pendiente' : `${count} materiales pendientes`;
+            root.querySelector('[data-overdue-label]').textContent = count === 1 ? 'venció el' : 'vencimiento más antiguo:';
             overdueDue.textContent = data.overdue_due.replace(' · ', ' a las ');
             overdueAlert.hidden = false;
         } else {
