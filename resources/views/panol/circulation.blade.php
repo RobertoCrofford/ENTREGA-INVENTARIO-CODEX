@@ -63,7 +63,7 @@
                 <div class="alert alert-danger panol-operation-alert panol-student-alert" data-student-alert role="alert" hidden><strong data-student-alert-title></strong><p data-student-alert-message></p></div>
                 <div class="panol-overdue-alert" data-overdue-alert role="alert" hidden>
                     <strong>Préstamo nuevo bloqueado por atraso</strong>
-                    <p>Material pendiente · venció el <span data-overdue-due></span>. Puedes recibir la devolución o consultar el historial.</p>
+                    <p><span data-overdue-count></span> · venció el <span data-overdue-due></span>. Puedes recibir la devolución o consultar el historial.</p>
                     <div class="panol-overdue-actions"><button class="btn btn-outline-primary" type="button" data-overdue-return>Ir a devolver</button><a class="btn btn-outline-primary" href="{{ route('panoles.circulation.history', $panol) }}">Ver historial</a></div>
                 </div>
                 <div class="panol-student-register" data-student-register hidden>
@@ -279,6 +279,8 @@
         summaryStudent.textContent = selectedStudent.name;
         materialSearch.querySelectorAll('input, button').forEach((control) => { control.disabled = Boolean(data.overdue); });
         if (data.overdue) {
+            const count = Number(data.overdue_remaining_count);
+            root.querySelector('[data-overdue-count]').textContent = count === 1 ? '1 material pendiente' : `${count} materiales pendientes`;
             overdueDue.textContent = data.overdue_due.replace(' · ', ' a las ');
             overdueAlert.hidden = false;
         } else {

@@ -67,18 +67,24 @@ class PanolCirculationController extends Controller
         if (! $student) {
             return response()->json(['found' => false]);
         }
-        $overdueLoan = PanolLoan::query()->where('panol_id', $panol->id)->where('alumno_id', $student->id)->where('estado', 'open')
-            ->where('vence_at', '<=', $circulation->now()->utc()->format('Y-m-d H:i:s'))
-            ->whereHas('items', fn ($query) => $query->whereColumn('devuelta', '<', 'cantidad'))
-            ->orderBy('vence_at')->first(['id', 'vence_at']);
-        $overdueDue = $overdueLoan
-            ? CarbonImmutable::createFromFormat('Y-m-d H:i:s', $overdueLoan->getRawOriginal('vence_at'), 'UTC')->setTimezone('America/Santiago')->format('d-m-Y · H:i')
+        // Read the count and deadline from the same cohort in one statement.
+        $overdue = PanolLoanItem::query()->join('panol_prestamos', 'panol_prestamos.id', '=', 'panol_prestamo_items.prestamo_id')
+            ->where('panol_prestamos.panol_id', $panol->id)->where('panol_prestamos.alumno_id', $student->id)
+            ->where('panol_prestamos.estado', 'open')
+            ->where('panol_prestamos.vence_at', '<=', $circulation->now()->utc()->format('Y-m-d H:i:s'))
+            ->whereColumn('panol_prestamo_items.devuelta', '<', 'panol_prestamo_items.cantidad')
+            ->selectRaw('SUM(panol_prestamo_items.cantidad - panol_prestamo_items.devuelta) AS remaining, MIN(panol_prestamos.vence_at) AS earliest')
+            ->toBase()->first();
+        $overdueCount = (int) ($overdue->remaining ?? 0);
+        $overdueDue = $overdueCount > 0
+            ? CarbonImmutable::createFromFormat('Y-m-d H:i:s', $overdue->earliest, 'UTC')->setTimezone('America/Santiago')->format('d-m-Y · H:i')
             : null;
 
         return response()->json([
             'found' => true,
             'student' => ['id' => $student->id, 'name' => $student->nombre, 'rut' => $student->rut_cifrado],
-            'overdue' => $overdueLoan !== null,
+            'overdue' => $overdueCount > 0,
+            'overdue_remaining_count' => $overdueCount,
             'overdue_due' => $overdueDue,
         ]);
     }
